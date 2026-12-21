@@ -454,8 +454,11 @@ if TEAM:
   with tabs[3]:
       db = ROOT / "funnel" / "data" / "itr_funnel.db"
       if not db.exists():
-          st.write("Run `python -m funnel.generate_data` first.")
-      else:
+          # First run on a fresh deploy: rebuild the simulated season (seeded, about 3 seconds).
+          from funnel import generate_data
+          with st.spinner("Building the simulated filing season..."):
+              generate_data.write(*generate_data.simulate(60_000, 7))
+      if db.exists():
           con = sqlite3.connect(db)
           users = pd.read_sql("SELECT * FROM users", con)
           f1, f2 = st.columns(2)
