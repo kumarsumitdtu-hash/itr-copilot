@@ -19,7 +19,7 @@ Built as a portfolio project for a Product Intern role on a tax-filing and mutua
 | Funnel analysis | 60k simulated users, 11-step filing funnel, SQL with CTEs and window functions, platform/segment/cohort cuts | `funnel/queries.sql`, `funnel/reports/funnel_report.md` |
 | Experiment | A/B readout: z-test, 95% CI, SRM check, MDE and sample size, guardrails | `funnel/ab_stats.py` |
 | Product spec | PRD for an AI capital-gains helper, driven by the funnel finding | `docs/PRD_ai_capital_gains_helper.md` |
-| App | Streamlit app. Users see the calculator and assistant; team mode adds the eval scorecard and funnel dashboard | `app.py` |
+| App | Streamlit app with a sidebar by section, charts (donuts, bars, growth curves) and flowcharts (ITR form picker, holding-period rule, filing deadlines, notice steps, how the assistant answers) on every tool. Users see the calculator and assistant; team mode adds the eval scorecard and funnel dashboard | `app.py` |
 
 ## Quick start
 

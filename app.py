@@ -25,6 +25,7 @@ from itr_copilot.markets import (ASSETS, SGB_MODES, classify, CHARGE_RATES, Shar
                                  buyback_tax, dividend_tax, rsu_sale, trade_charges, trader_tax)
 from itr_copilot.portfolio import Lot, Realised, harvest_plan
 from itr_copilot.tax_engine import FY, TaxProfile, compare_regimes, hra_exemption
+import ui_charts as uc
 from itr_copilot.tools import (capital_gains, itr_form_finder, late_filing_check, tax_due_or_refund,
                                tax_saving_plan)
 
@@ -69,12 +70,15 @@ section[data-testid="stSidebar"] { background: #f8fafc; border-right: 1px solid 
 [data-testid="stSidebarNav"] a span { font-size: 0.92rem; color: #334155; }
 [data-testid="stNavSectionHeader"] { color: var(--muted) !important; font-size: 0.72rem !important; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; }
 [data-testid="stLogo"] { height: 2.4rem; max-width: 100%; }
-.hero { border: 1px solid var(--line); border-radius: 18px; padding: 22px 26px; margin-bottom: 8px;
+.hero { display: flex; justify-content: space-between; align-items: center; gap: 16px; overflow: hidden; border: 1px solid var(--line); border-radius: 18px; padding: 22px 26px; margin-bottom: 8px;
         background: linear-gradient(120deg, #ffffff 0%, #ffffff 55%, var(--tint) 100%); box-shadow: 0 1px 2px rgba(15,23,42,.04); }
 .eyebrow { display: inline-block; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
            color: var(--fg); background: var(--tint); padding: 4px 11px; border-radius: 999px; }
 .page-title { font-size: 1.9rem; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); margin: 10px 0 2px; line-height: 1.2; }
 .page-sub { color: var(--muted); font-size: 0.95rem; margin: 0; }
+.hero-art { flex: 0 0 auto; opacity: .95; }
+@media (max-width: 640px) { .hero-art { display: none; } }
+[data-testid="stVegaLiteChart"], [data-testid="stGraphVizChart"] { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
 h2, h3 { letter-spacing: -0.01em; font-weight: 650 !important; color: var(--ink); }
 div[data-testid="stMetric"] { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--brand);
            border-radius: 14px; padding: 14px 18px; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
@@ -92,6 +96,25 @@ div[data-testid="stAlert"] { border-radius: 12px; }
 """)
 
 
+SUBS = {
+    "page_calc": "Old vs new regime, refund and HRA, in one place.",
+    "page_save": "What each unused deduction would save you.",
+    "page_itr": "Answer a few questions; the form is picked for you.",
+    "page_late": "What missing the deadline costs, and what you can still do.",
+    "page_cg": "Short- or long-term, and the tax on it.",
+    "page_fund": "Rules by fund type, purchase date and sale date.",
+    "page_harvest": "Book losses and tax-free gains before 31 March.",
+    "page_sip": "What a monthly SIP could grow to.",
+    "page_trader": "Intraday, F&O and delivery trades, taxed together.",
+    "page_charges": "Everything a trade really costs.",
+    "page_stocks": "Buybacks, bonus and split, US RSUs and dividends.",
+    "page_ais": "Catch mismatches before the tax department does.",
+    "page_notice": "What your notice means and what to do next.",
+    "page_chat": "Plain-English answers, with the rules they rely on.",
+    "page_evals": "How well the assistant answers, question by question.",
+    "page_funnel": "Where filers drop off (simulated season).",
+}
+
 GROUP_COLORS = {  # tint, text
     "Filing": ("#ccfbf1", "#0f766e"), "Mutual funds": ("#dcfce7", "#15803d"),
     "Stocks and trading": ("#e0e7ff", "#4338ca"), "After filing": ("#fef3c7", "#b45309"),
@@ -102,8 +125,9 @@ GROUP_COLORS = {  # tint, text
 def page_head(key: str) -> None:
     group, title, _, _ = PAGES[key]
     tint, fg = GROUP_COLORS[group]
-    st.html(f'<div class="hero" style="--tint:{tint};--fg:{fg}"><span class="eyebrow">{group}</span>'
-            f'<div class="page-title">{title}</div></div>')
+    st.html(f'<div class="hero" style="--tint:{tint};--fg:{fg}"><div><span class="eyebrow">{group}</span>'
+            f'<div class="page-title">{title}</div><p class="page-sub">{SUBS.get(key, "")}</p></div>'
+            f'{uc.art(group, fg)}</div>')
 
 
 st.logo(str(ROOT / "assets" / "logo.svg"), size="large")
@@ -137,6 +161,21 @@ def page_calc():
     m1.metric("Old regime tax", inr(cmp["old"]["total_tax"]))
     m2.metric("New regime tax", inr(cmp["new"]["total_tax"]))
     m3.metric(f"Pick the {cmp['recommended']} regime", f"saves {inr(cmp['savings'])}")
+    g1, g2 = st.columns([3, 2])
+    with g1:
+        parts = []
+        for reg in ("old", "new"):
+            r_ = cmp[reg]
+            parts += [{"Regime": f"{reg.capitalize()} regime", "Part": "Tax on salary and other income",
+                       "Amount": max(r_["slab_tax"] - r_["rebate_87a"] - r_.get("marginal_relief", 0), 0)},
+                      {"Regime": f"{reg.capitalize()} regime", "Part": "Tax on capital gains", "Amount": r_["capital_gains_tax"]},
+                      {"Regime": f"{reg.capitalize()} regime", "Part": "Surcharge and cess", "Amount": r_["surcharge"] + r_["cess"]}]
+        uc.compare_stack(pd.DataFrame(parts), "Where your tax comes from")
+    with g2:
+        best = cmp[cmp["recommended"]]
+        gross = best["gross_total_income"]
+        uc.donut({"You keep": gross - best["total_tax"], "Tax": best["total_tax"]}, [uc.TEAL, uc.ROSE],
+                 f"Your income, {cmp['recommended']} regime", f"{best['total_tax'] / gross * 100:.1f}% tax" if gross else "")
     b = cmp["breakeven_extra_old_deductions"]
     if cmp["recommended"] == "new" and b:
         st.info(f"You'd need about {inr(b)} more in old-regime deductions for the old regime to break even.")
@@ -182,6 +221,7 @@ def page_save():
     plan = tax_saving_plan(p)
     st.table(pd.DataFrame([{"Section": o["section"], "What counts": o["what"], "Unused limit": inr(o["unused_limit"]),
                             "Tax you'd save": inr(o["tax_saved"])} for o in plan["options"]]).set_index("Section"))
+    uc.bars([(o["section"], o["tax_saved"]) for o in plan["options"]], "Tax you'd save by using each limit")
     s1, s2, s3 = st.columns(3)
     s1.metric("Old regime now", inr(plan["old_regime_now"]))
     s2.metric("Old regime if you use it all", inr(plan["old_regime_if_all_used"]))
@@ -210,6 +250,19 @@ def page_cg():
         c2.metric("Type", cg["type"])
         c3.metric("Tax (incl. 4% cess)", inr(cg["tax_with_cess"]))
         st.write(cg["rule"] + ".")
+        if cg["gain"] > 0:
+            k1, k2 = st.columns(2)
+            with k1:
+                uc.donut({"Amount invested": bval, "Gain you keep": cg["gain"] - cg["tax_with_cess"],
+                          "Tax": cg["tax_with_cess"]}, [uc.SLATE, uc.TEAL, uc.ROSE], "Where your sale money goes",
+                         inr(sval))
+            with k2:
+                lt_now = cg["type"].upper().startswith("LT")
+                uc.flow([uc._node("b", f"Bought\n{bdate:%d %b %Y}"),
+                         uc._node("s", f"Sold\n{sdate:%d %b %Y}"),
+                         uc._node("r", ("Long-term" if lt_now else "Short-term") + f"\\n{cg['holding_months']:.0f} months held",
+                                  True, tone=uc.TEAL if lt_now else uc.AMBER)],
+                        ["b -> s;", "s -> r;"])
         if cg.get("days_until_long_term", 0) > 0 and cg["tax_if_held_long_term"] < cg["tax"]:
             st.info(f"Holding {cg['days_until_long_term']} more days would make this long-term: tax would be "
                     f"{inr(cg['tax_if_held_long_term'])} instead of {inr(cg['tax'])}.")
@@ -263,6 +316,15 @@ def page_fund():
             st.info(r["note"] + (f" LTCG exemption used: {inr(r['exempt'])}." if r["exempt"] else "")
                     + (f" Your slab rate doesn't change this: these gains are taxed at a flat {r['rate']}." if flat
                        else ""))
+            k1, k2 = st.columns([3, 2])
+            with k1:
+                slab_always = rule["st"] == "slab" and rule["lt"] == "slab"
+                res_txt = "Exempt" if r["rate"] == "exempt" else (label if not slab_always else "Slab rate")
+                uc.holding_flow(r["months_held"], rule.get("lt_months"), res_txt.replace(", ", "\n"), slab_always)
+            with k2:
+                gain = max(fsale - fcost, 0)
+                uc.donut({"Exempt or tax-free": gain - r["taxable_gain"], "Taxable gain": r["taxable_gain"]},
+                         [uc.MINT, uc.INDIGO], "Your gain", inr(gain))
             st.caption("Tax before surcharge. Slab-rate gains add to your other income.")
         except ValueError as e:
             st.error(str(e).capitalize() + ".")
@@ -298,6 +360,8 @@ def page_harvest():
         a.metric("Tax on gains now", inr(plan.tax_before * 1.04))
         b.metric("After harvesting", inr(plan.tax_after * 1.04))
         c.metric("LTCG exemption left", inr(plan.exemption_headroom))
+        lot_rows = [(f"{l.fund} ({l.buy_date:%b %Y})", (navs.get(l.fund, 0) - l.buy_nav) * l.units) for l in lots]
+        uc.bars(lot_rows, "Unrealised gain or loss by lot", signed=True)
         if plan.loss_harvest:
             st.markdown("**Book these losses** to cut tax on gains you've already made:")
             st.table(pd.DataFrame([{"Fund": h["fund"], "Units to sell": h["units"], "Loss booked": inr(h["loss"]),
@@ -332,6 +396,9 @@ def page_trader():
     b.metric("Turnover", inr(tr["turnover"]))
     c.metric("F&O loss carried forward", inr(tr["carry_forward_business_loss"]))
     d.metric("Intraday loss carried forward", inr(tr["carry_forward_speculative_loss"]))
+    uc.bars([("Salary", t_sal), ("Other income", t_oth), ("F&O (business)", t_fo - t_exp),
+             ("Intraday (speculative)", t_in), ("Delivery short-term", t_st), ("Delivery long-term", t_lt)],
+            "Your income heads this year", signed=True)
     (st.warning if tr["tax_audit"] else st.success)(
         f"Tax audit {'needed' if tr['tax_audit'] else 'not needed'}: {tr['audit_reason']} File {tr['itr_form']} by {tr['due_date']}.")
     for n in tr["notes"]:
@@ -347,8 +414,16 @@ def page_charges():
     brk = y1.number_input("Brokerage per order", 0.0, 10_000.0, 20.0)
     dp = y2.number_input("DP charge (delivery sell)", 0.0, 1_000.0, 15.0 if seg == "delivery" else 0.0)
     ch = trade_charges(seg, bv, sv, brk, 2, dp)
-    st.table(pd.DataFrame([{"Charge": k.replace("_", " ").capitalize(), "Amount": f"Rs {v:,.2f}"} for k, v in ch.items()
-                           if k in ("brokerage", "stt", "stamp_duty", "exchange", "sebi", "gst", "dp_charge", "total_charges")]))
+    t_col, d_col = st.columns([3, 2])
+    with t_col:
+        st.table(pd.DataFrame([{"Charge": k.replace("_", " ").capitalize(), "Amount": f"Rs {v:,.2f}"} for k, v in ch.items()
+                               if k in ("brokerage", "stt", "stamp_duty", "exchange", "sebi", "gst", "dp_charge", "total_charges")]))
+    names = {"brokerage": "Brokerage", "stt": "STT", "stamp_duty": "Stamp duty", "exchange": "Exchange fees",
+             "sebi": "SEBI fee", "gst": "GST", "dp_charge": "DP charge"}
+    with d_col:
+        uc.donut({names[k]: ch[k] for k in names if ch.get(k)},
+                 [uc.TEAL, uc.ROSE, uc.AMBER, uc.INDIGO, uc.MINT, "#a78bfa", uc.SLATE], "What the charges are made of",
+                 f"Rs {ch['total_charges']:,.0f}")
     a, b, c = st.columns(3)
     a.metric("Gross P&L", f"Rs {ch['gross_pnl']:,.0f}")
     b.metric("Net P&L", f"Rs {ch['net_pnl']:,.0f}")
@@ -392,6 +467,8 @@ def page_stocks():
     rsu = rsu_sale(rv, rs, rn, rf, rp, rr1, rr2)
     st.write(f"Taxed as salary at vest: {inr(rsu['perquisite_at_vest'])}. Capital gain on sale: "
              f"{inr(rsu['capital_gain'])} ({rsu['type']}, {rsu['rate']}), tax {inr(rsu.get('tax_with_cess', 0))}.")
+    uc.bars([("Taxed as salary at vest", rsu["perquisite_at_vest"]), ("Capital gain on sale", rsu["capital_gain"])],
+            "How your RSU income splits", signed=True)
     for c_ in rsu["checklist"]:
         st.caption("• " + c_)
     st.markdown("**Dividends**")
@@ -413,6 +490,9 @@ def page_ais():
                                       for k, v in AIS_ITEMS.items()]), disabled=["item", "what"], hide_index=True,
                         width="stretch")
     res = reconcile_ais(dict(zip(df["item"], df["AIS shows"])), dict(zip(df["item"], df["Your return"])))
+    long = [{"Item": w, "Series": sname, "Amount": v} for w, a_, r_ in zip(df["what"], df["AIS shows"], df["Your return"])
+            if a_ or r_ for sname, v in (("AIS shows", a_), ("Your return", r_))]
+    uc.grouped(pd.DataFrame(long), "AIS against your return", ["AIS shows", "Your return"], [uc.INDIGO, uc.TEAL])
     {"high": st.error, "medium": st.warning, "low": st.success}[res["risk"]](
         f"Notice risk: **{res['risk']}**. Unreported income: {inr(res['unreported_income'])}.")
     for f in res["flags"]:
@@ -434,6 +514,7 @@ def page_notice():
         if d["urgency"] == "expert":
             st.warning("This one is serious enough to involve a CA.")
         st.caption(d["how_to_respond"])
+        uc.notice_flow(d["urgency"])
     else:
         st.info("I couldn't find a section number. Look for 'u/s' or 'section' on the notice.")
 
@@ -453,6 +534,7 @@ def page_itr():
                           business={"None": "none", "Yes, regular books": "regular"}.get(biz, "presumptive"),
                           foreign_assets=foreign, director_or_unlisted_shares=director)
     st.success(f"File **{res['form']}**. {res['why']}")
+    uc.itr_flow(res["form"])
     st.caption(f"Due date for AY 2026-27: {date.fromisoformat(res['due_date']):%d %B %Y}.")
 
 def page_late():
@@ -464,6 +546,7 @@ def page_late():
     unpaid = l3.number_input("Tax not covered by TDS", 0, 100_000_000, 0, step=1_000)
     lbiz = l1.checkbox("I have business or freelance income")
     lc = late_filing_check(fdate, linc, unpaid, lbiz)
+    uc.deadline_flow(lc["status"])
     if lc["status"] == "on_time":
         st.success(lc["note"])
     elif lc["status"] == "belated":
@@ -489,7 +572,12 @@ def page_sip():
     c.metric("Estimated gain", inr(f["gain"]))
     growth = pd.DataFrame([{"Year": y, "Invested": sip_future_value(monthly, rate, y)["invested"],
                             "Value": sip_future_value(monthly, rate, y)["future_value"]} for y in range(1, years + 1)])
-    st.area_chart(growth.set_index("Year"), color=["#cbd5e1", "#0f766e"], height=240, stack=False)
+    k1, k2 = st.columns([3, 2])
+    with k1:
+        uc.growth(growth, "Your SIP over time")
+    with k2:
+        uc.donut({"You invest": f["invested"], "Growth": f["gain"]}, [uc.SLATE, uc.TEAL], "What the final value is made of",
+                 inr(f["future_value"]))
     st.subheader("Direct vs regular plan")
     dv1, dv2 = st.columns(2)
     ter_d = dv1.number_input("Direct plan expense ratio (%)", 0.0, 3.0, 0.6, 0.05)
@@ -506,7 +594,8 @@ def page_chat():
         mode = st.radio("Assistant", ["baseline", "claude"], horizontal=True,
                         help="baseline runs offline; claude needs `ant auth login` or ANTHROPIC_API_KEY")
     else:
-        mode = os.environ.get("ITR_COPILOT_MODE", "claude")
+        mode = os.environ.get("ITR_COPILOT_MODE") or ("claude" if os.environ.get("ANTHROPIC_API_KEY") else "baseline")
+    uc.assistant_flow()
     q = st.text_input("Ask a tax question", "My salary is 18 lakh with 1.5 lakh 80C and 2 lakh home loan interest. Old or new?")
     if st.button("Ask") and q:
         with st.spinner("Thinking..."):
