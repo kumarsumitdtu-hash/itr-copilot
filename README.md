@@ -4,6 +4,8 @@ An AI tax assistant for Indian salaried taxpayers, with the product work around 
 answer-quality eval suite, an ITR filing-funnel analysis in SQL, an A/B test readout and a PRD.
 Built as a portfolio project for a Product Intern role on a tax-filing and mutual-fund team.
 
+> **Live tools page:** https://kumarsumitdtu-hash.github.io/itr-copilot/ (13 calculators, no install) · **Author:** Sumit Kumar
+
 > Educational project. Not tax advice. Funnel data is **simulated**.
 
 | Part | What it shows | Where |
@@ -126,3 +128,8 @@ Google Sheets pivots: rows = platform, columns = furthest_step, values = COUNT o
 - ClearTax, Income tax slab rates: https://cleartax.in/c/income-tax-slab-rates
 - Bajaj Finserv, Income tax slab FY 2025-26: https://www.bajajfinserv.in/about-new-tax-slab
 - Business Today, AY 2026-27 due dates: https://businesstoday.in/personal-finance/tax/story/july-31-deadline-is-over-is-your-itr-filing-due-now-on-aug-31-oct-31-or-nov-30-heres-who-files-when-546655-2026-08-01
+
+## Deploy
+
+- **Tools page (GitHub Pages):** Settings > Pages > Source "Deploy from a branch", branch `main`, folder `/docs`. The page is `docs/index.html`, a single self-contained file.
+- **Streamlit app (Streamlit Community Cloud):** sign in at https://share.streamlit.io with GitHub, choose "Create app", pick this repo, branch `main`, main file `app.py`. Optional secret `ANTHROPIC_API_KEY` enables the Claude assistant; without it the offline assistant runs. Add `?team=1` to the URL for the team view.
