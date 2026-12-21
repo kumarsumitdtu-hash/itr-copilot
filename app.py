@@ -91,6 +91,14 @@ div[data-baseweb="input"], div[data-baseweb="select"] > div, div[data-baseweb="t
 [data-testid="stExpander"] details { border: 1px solid var(--line) !important; border-radius: 12px !important; background: #fff; }
 div[data-testid="stAlert"] { border-radius: 12px; }
 [data-testid="stTable"] table { border-radius: 12px; overflow: hidden; }
+.f16-card { border: 1px solid #99f6e4; background: #f0fdfa; border-radius: 14px; padding: 16px 18px; margin-top: 6px; }
+.f16-head { color: #0f766e; font-weight: 600; font-size: 0.92rem; margin-bottom: 12px; }
+.f16-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.f16-item { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.f16-item span { color: #64748b; font-size: 0.78rem; }
+.f16-item b { color: #0f172a; font-size: 1.05rem; }
+.f16-note { color: #475569; font-size: 0.85rem; margin-top: 12px; }
+.f16-note:empty { display: none; }
 .disclaimer { color: #94a3b8; font-size: 0.78rem; margin-top: 2.5rem; border-top: 1px solid #f1f5f9; padding-top: 0.8rem; }
 </style>
 """)
@@ -140,7 +148,18 @@ def page_calc():
         if st.button("Fill from Form 16"):
             st.session_state["f16"] = parse_form16(f16_text)
         if st.session_state.get("f16"):
-            st.write("Found:", {k: (inr(v) if isinstance(v, float) else v) for k, v in st.session_state["f16"].items()})
+            f16_found = st.session_state["f16"]
+            labels = [("salary", "Gross salary"), ("hra_exemption", "HRA exemption"), ("sec_80c", "80C investments"),
+                      ("sec_80d_self", "80D health insurance"), ("sec_80ccd_1b", "NPS 80CCD(1B)"),
+                      ("professional_tax", "Professional tax"), ("tds", "TDS deducted")]
+            cards = "".join(f'<div class="f16-item"><span>{lbl}</span><b>{inr(f16_found[k])}</b></div>'
+                            for k, lbl in labels if f16_found.get(k))
+            regime = f16_found.get("employer_regime")
+            note = (f"Your employer deducted TDS under the <b>{regime} regime</b>. You can still pick either regime "
+                    "when you file." if regime else "")
+            st.html(f'<div class="f16-card"><div class="f16-head">Read from your Form 16. The form below is filled in; '
+                    f'check the figures and edit anything that looks wrong.</div><div class="f16-grid">{cards}</div>'
+                    f'<div class="f16-note">{note}</div></div>')
     f16 = st.session_state.get("f16", {})
     c1, c2, c3 = st.columns(3)
     salary = c1.number_input("Gross salary (Rs/yr)", 0, 50_000_000, int(f16.get("salary", 1_500_000)), step=50_000)
