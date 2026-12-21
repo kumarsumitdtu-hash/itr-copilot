@@ -378,12 +378,24 @@ def page_harvest():
              "set-off, then suggest gain and loss harvesting before 31 March. Sample portfolio shown.")
     default_lots = pd.DataFrame([
         {"fund": "Flexi Cap Fund", "units": 1200.0, "buy_date": date(2017, 6, 1), "buy_nav": 32.0, "nav_31jan2018": 38.0},
-        {"fund": "Flexi Cap Fund", "units": 900.0, "buy_date": date(2022, 4, 1), "buy_nav": 55.0, "nav_31jan2018": None},
-        {"fund": "Nifty 50 Index", "units": 800.0, "buy_date": date(2023, 9, 1), "buy_nav": 180.0, "nav_31jan2018": None},
-        {"fund": "Small Cap Fund", "units": 600.0, "buy_date": date(2026, 7, 1), "buy_nav": 160.0, "nav_31jan2018": None},
+        {"fund": "Flexi Cap Fund", "units": 900.0, "buy_date": date(2022, 4, 1), "buy_nav": 55.0, "nav_31jan2018": 0.0},
+        {"fund": "Nifty 50 Index", "units": 800.0, "buy_date": date(2023, 9, 1), "buy_nav": 180.0, "nav_31jan2018": 0.0},
+        {"fund": "Small Cap Fund", "units": 600.0, "buy_date": date(2026, 7, 1), "buy_nav": 160.0, "nav_31jan2018": 0.0},
     ])
-    lots_df = st.data_editor(default_lots, num_rows="dynamic", width="stretch",
-                             column_config={"buy_date": st.column_config.DateColumn("buy_date")})
+    st.caption("One row per purchase (lot). Add a row with the + at the bottom; edit any cell by clicking it.")
+    lots_df = st.data_editor(default_lots, num_rows="dynamic", width="stretch", hide_index=True, column_config={
+        "fund": st.column_config.TextColumn("Fund name", help="As on your CAS statement", required=True),
+        "units": st.column_config.NumberColumn("Units bought", min_value=0.0, format="%.3f",
+                                               help="Units in this purchase"),
+        "buy_date": st.column_config.DateColumn("Bought on", format="DD MMM YYYY",
+                                                help="Decides short-term (12 months or less) or long-term"),
+        "buy_nav": st.column_config.NumberColumn("Buy price (NAV, Rs)", min_value=0.0, format="Rs %.2f",
+                                                 help="NAV on the purchase date"),
+        "nav_31jan2018": st.column_config.NumberColumn(
+            "NAV on 31 Jan 2018 (0 if bought later)", min_value=0.0, format="Rs %.2f",
+            help="Only for units bought before 1 Feb 2018: gains up to this date are tax-free (grandfathering). "
+                 "Keep 0 for later purchases."),
+    })
     funds = sorted(lots_df["fund"].dropna().unique())
     nav_cols = st.columns(max(len(funds), 1))
     defaults = {"Flexi Cap Fund": 92.0, "Nifty 50 Index": 245.0, "Small Cap Fund": 138.0}
@@ -394,7 +406,7 @@ def page_harvest():
     ltcg_done = h2.number_input("Long-term gains already booked this year", 0, 100_000_000, 0, step=5_000)
     today = date.today()
     lots = [Lot(r.fund, float(r.units), pd.Timestamp(r.buy_date).date(), float(r.buy_nav),
-                None if pd.isna(r.nav_31jan2018) else float(r.nav_31jan2018))
+                None if pd.isna(r.nav_31jan2018) or not r.nav_31jan2018 else float(r.nav_31jan2018))
             for r in lots_df.dropna(subset=["fund", "units", "buy_date", "buy_nav"]).itertuples()]
     done = [Realised("booked", 1, today, today, 0, amt, lt) for amt, lt in ((stcg_done, False), (ltcg_done, True)) if amt]
     try:
