@@ -1,0 +1,6 @@
+__pycache__/
+.venv/
+funnel/data/*.db
+funnel/data/events.csv
+funnel/data/users.csv
+.pytest_cache/
