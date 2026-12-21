@@ -91,6 +91,30 @@ div[data-baseweb="input"], div[data-baseweb="select"] > div, div[data-baseweb="t
 [data-testid="stExpander"] details { border: 1px solid var(--line) !important; border-radius: 12px !important; background: #fff; }
 div[data-testid="stAlert"] { border-radius: 12px; }
 [data-testid="stTable"] table { border-radius: 12px; overflow: hidden; }
+/* Input tiles: label on top, big value, no steppers */
+[data-testid="stNumberInput"], [data-testid="stTextInput"], [data-testid="stDateInput"], [data-testid="stSelectbox"] {
+  background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 8px;
+  transition: border-color .15s, box-shadow .15s; }
+[data-testid="stNumberInput"]:focus-within, [data-testid="stTextInput"]:focus-within,
+[data-testid="stDateInput"]:focus-within, [data-testid="stSelectbox"]:focus-within {
+  border-color: var(--brand); box-shadow: 0 0 0 3px rgba(15,118,110,.12); }
+[data-testid="stNumberInput"] [data-testid="stWidgetLabel"] p, [data-testid="stTextInput"] [data-testid="stWidgetLabel"] p,
+[data-testid="stDateInput"] [data-testid="stWidgetLabel"] p, [data-testid="stSelectbox"] [data-testid="stWidgetLabel"] p {
+  color: var(--muted) !important; font-size: 0.78rem !important; font-weight: 500; }
+[data-testid="stNumberInput"] [data-testid="stWidgetLabel"], [data-testid="stTextInput"] [data-testid="stWidgetLabel"],
+[data-testid="stDateInput"] [data-testid="stWidgetLabel"], [data-testid="stSelectbox"] [data-testid="stWidgetLabel"] { min-height: 0; margin-bottom: 0; }
+[data-testid="stNumberInputStepUp"], [data-testid="stNumberInputStepDown"] { display: none !important; }
+[data-testid="stNumberInput"] div[data-baseweb="input"], [data-testid="stTextInput"] div[data-baseweb="input"],
+[data-testid="stDateInput"] div[data-baseweb="input"], [data-testid="stSelectbox"] div[data-baseweb="select"] > div {
+  background: transparent !important; border: none !important; box-shadow: none !important; padding-left: 0 !important; }
+[data-testid="stNumberInput"] input, [data-testid="stTextInput"] input, [data-testid="stDateInput"] input {
+  font-size: 1.08rem !important; font-weight: 700 !important; color: var(--ink) !important; padding-left: 0 !important;
+  background: transparent !important; }
+[data-testid="stSelectbox"] div[data-baseweb="select"] div { font-weight: 650; color: var(--ink); }
+[data-testid="stNumberInputContainer"], [data-testid="stDateInputField"], [data-testid="stTextInput"] div:has(> input),
+[data-testid="stSelectbox"] div:has(> input), [data-testid="stTextInputRootElement"] {
+  background: transparent !important; border-color: transparent !important; box-shadow: none !important;
+  padding-left: 0 !important; min-height: 0 !important; }
 .f16-card { border: 1px solid #99f6e4; background: #f0fdfa; border-radius: 14px; padding: 16px 18px; margin-top: 6px; }
 .f16-head { color: #0f766e; font-weight: 600; font-size: 0.92rem; margin-bottom: 12px; }
 .f16-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
