@@ -88,8 +88,10 @@ def bars(rows: list[tuple[str, float]], title: str, signed: bool = False, color:
 PART_COLORS = {"Tax on salary and other income": TEAL, "Tax on capital gains": INDIGO, "Surcharge and cess": MINT}
 
 
-def compare_stack(df: pd.DataFrame, title: str) -> None:
-    """Stacked bars, one per regime: columns Regime, Part, Amount."""
+def compare_stack(df: pd.DataFrame, title: str, parts: list[str] | None = None) -> None:
+    """Stacked bars, one per regime: columns Regime, Part, Amount. `parts` are the part names in colour order
+    (pass translated names when the page is not in English)."""
+    parts = parts or list(PART_COLORS)
     df = df[df["Amount"] > 0].copy()
     if df.empty:
         return
@@ -100,7 +102,7 @@ def compare_stack(df: pd.DataFrame, title: str) -> None:
     bar = alt.Chart(df).mark_bar(cornerRadiusEnd=4).encode(
         y=y, x=alt.X("sum(Amount):Q", title=None, axis=None,
                      scale=alt.Scale(domain=[0, float(totals["Amount"].max()) * 1.25])),
-        color=alt.Color("Part:N", scale=alt.Scale(domain=list(PART_COLORS), range=list(PART_COLORS.values())),
+        color=alt.Color("Part:N", scale=alt.Scale(domain=parts, range=list(PART_COLORS.values())[:len(parts)]),
                         title=None, legend=alt.Legend(orient="bottom", columns=2, labelLimit=220)),
         tooltip=["Regime", "Part", "Label"])
     txt = alt.Chart(totals).mark_text(align="left", dx=6, font="Inter", fontWeight=600, color=INK).encode(
@@ -123,6 +125,28 @@ def grouped(df: pd.DataFrame, title: str, series: list[str], colors: list[str]) 
         tooltip=["Item", "Series", "Label"])
     st.altair_chart(_base(ch.properties(title=title, height=max(120, 34 * df["Item"].nunique()),
                                         padding={"top": 8, "right": 12})), width="stretch", theme=None)
+
+
+def rates(rows: list[tuple[str, float]], title: str, bar: float | None = None) -> None:
+    """Horizontal bars of rates (0 to 1), worst first. Bars below `bar` are rose, the rest teal; `bar` is drawn as a line."""
+    df = pd.DataFrame([{"Item": k, "Rate": v, "Label": f"{v:.0%}",
+                        "Status": "Below the bar" if bar is not None and v < bar else "Meets the bar"} for k, v in rows])
+    if df.empty:
+        return
+    y = alt.Y("Item:N", title=None, sort=None, axis=alt.Axis(labelLimit=170, labelPadding=6))
+    ch = alt.Chart(df).mark_bar(cornerRadiusEnd=4, height=16).encode(
+        y=y, x=alt.X("Rate:Q", title=None, scale=alt.Scale(domain=[0, 1.12]),
+                     axis=alt.Axis(format="%", values=[0, .25, .5, .75, 1])),
+        color=alt.Color("Status:N", scale=alt.Scale(domain=["Meets the bar", "Below the bar"], range=[TEAL, ROSE]),
+                        legend=None),
+        tooltip=["Item", "Label"])
+    txt = alt.Chart(df).mark_text(align="left", dx=6, font="Inter", fontSize=12, color=INK).encode(
+        y=y, x="Rate:Q", text="Label:N")
+    layers = ch + txt
+    if bar is not None:
+        layers += alt.Chart(pd.DataFrame({"b": [bar]})).mark_rule(strokeDash=[4, 4], color=INK, opacity=.6).encode(x="b:Q")
+    st.altair_chart(_base(layers.properties(title=title, height=max(120, 30 * len(df)), padding={"top": 8, "right": 12, "left": 10})),
+                    width="stretch", theme=None)
 
 
 def growth(df: pd.DataFrame, title: str) -> None:
@@ -242,7 +266,7 @@ def art(group: str, fg: str) -> str:
                 f'<circle cx="124" cy="80" r="3.5" fill="{fg}"/><circle cx="142" cy="80" r="3.5" fill="{fg}"/>'
                 f'<circle cx="160" cy="80" r="3.5" fill="{fg}"/><path d="M50 40h56M50 54h36" {o}/>'),
         "Team only": (f'<path d="M30 100V60M62 100V40M94 100V70M126 100V30M158 100V50" {o} stroke-width="10" opacity=".5"/>'),
-    }.get(group, "")
+    }.get("After filing" if group == "About" else group, "")
     svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 124" width="210" height="124">{s}</svg>'
     return f'<img class="hero-art" alt="" src="data:image/svg+xml;base64,{base64.b64encode(svg.encode()).decode()}"/>'
 

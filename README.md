@@ -27,15 +27,26 @@ Built as a portfolio project for a Product Intern role on a tax-filing and mutua
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
-pytest -q                              # 117 tests: tax cases, tools, portfolio tax, every fund-type rule, web/Python parity, markets, compliance, workflow
+pytest -q                              # 159 tests: tax cases, tools, portfolio tax, every fund-type rule, web/Python parity, markets, compliance, workflow, statements, explanations, pre-filing score, Hindi, redaction, quality
 python -m evals.run_evals              # offline baseline scorecard -> evals/reports/baseline.md
 python -m funnel.generate_data         # simulated season -> funnel/data/
 python -m funnel.analyze               # SQL + A/B readout -> funnel/reports/funnel_report.md
-streamlit run app.py                   # user view: 13 tools + assistant, grouped in a sidebar
+streamlit run app.py                   # user view: 15 tools + assistant + privacy page, grouped in a sidebar
 ITR_COPILOT_TEAM=1 streamlit run app.py  # team view: adds eval scorecard, funnel, debug details
 ```
 
-Users see fourteen tabs: regime calculator (with Form 16 import and refund), save more tax, capital gains, tax by fund type, MF tax harvesting, trader tax (F&O, intraday), trade charges, stocks/RSUs and dividends, AIS check, notice help, which ITR form, deadlines and late fees, SIP planner (with direct vs regular), and the assistant. Users never see code, SQL, A/B results or debug output. Those live in the team view (or open the app with `?team=1`).
+Users see sixteen tabs: regime calculator (with Form 16 import and refund), save more tax, capital gains, tax by fund type, MF tax harvesting (with statement upload and a "save before 31 March" figure), trader tax (F&O, intraday), trade charges, stocks/RSUs and dividends, pre-filing check (AIS mismatches plus a readiness score), notice help, which ITR form, deadlines and late fees, SIP planner (with direct vs regular), the assistant, and a privacy and trust page. Users never see code, SQL, A/B results or debug output. Those live in the team view (or open the app with `?team=1`), which also has the AI quality dashboard (launch bar, pass rate by topic, failing questions, simulated ticket counts).
+
+### Differentiators added in December 2026
+
+| Feature | Where | Notes |
+|---|---|---|
+| Statement upload | MF tax harvesting | CSV or pasted rows (CAS or broker). FIFO lots, sales already made this financial year, and warnings for rows it could not read. `itr_copilot/statements.py` |
+| "Why this number?" | Regime, capital gains, tax by fund type | Steps, what would change the result, and the rule with its effective date. Reads the engine result, never recomputes. `itr_copilot/explain.py` |
+| Pre-filing check | Filing group | AIS comparison plus a checklist give a 0 to 100 readiness score and ranked fixes. A heuristic, not a notice prediction. `compliance.prefiling_check` |
+| Hindi | Sidebar toggle, or `?lang=hi` | Main screens only. Engine explanations stay in English. The Hindi was written by an AI model and needs native-speaker review. `itr_copilot/i18n.py` |
+| Privacy and trust | About group | What stays in the app and what leaves it. PAN, Aadhaar, phone and email are removed from assistant questions (`itr_copilot/privacy.py`). No compliance claims. |
+| AI quality dashboard | Team view | Launch bar (90% overall, 100% safety, the team's own assumption), pass rate by topic and check, failing questions. Shows "pending" until a Claude run exists. `itr_copilot/quality.py` |
 
 ### Using the Claude assistant
 

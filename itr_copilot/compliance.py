@@ -216,3 +216,96 @@ Whether opting out of taxation under section 115BAC(1A)?  Yes
 (e) Deduction in respect of health insurance premia under section 80D   25,000.00
 19. Total tax deducted   1,62,500.00
 """
+
+
+# --------------------------------------------------------------------------- #
+# Pre-filing check: AIS reconciliation + a readiness checklist, one score
+# --------------------------------------------------------------------------- #
+
+# key: (checklist statement, points lost if not true, why it matters, what to do)
+CHECKLIST = {
+    "ais_reviewed": ("I have downloaded and read my AIS and Form 26AS for this year", 15,
+                     "Most automated notices come from income the department already sees in AIS.",
+                     "Log in to the e-filing portal, open AIS, and download the annual statement before you file."),
+    "right_form": ("I have picked the right ITR form for my income", 10,
+                   "A wrong form makes the return defective (Section 139(9)), and the return can be treated as never filed.",
+                   "Use the 'Which ITR form?' page. Capital gains, foreign assets or more than one house property usually mean ITR-2."),
+    "regime_best": ("The regime I am filing in is the cheaper one for my numbers", 10,
+                    "Filing in the wrong regime can cost more tax than needed.",
+                    "Compare both on the 'Regime and refund' page and pick the cheaper one."),
+    "cg_cost": ("I have the purchase cost and date for every share and fund sale (broker P&L or CAS)", 10,
+                "AIS shows only the sale value. Without cost and date, gains are guessed and often overstated.",
+                "Download the tax P&L from your broker and the CAS from CAMS or KFintech, and fill Schedule CG / 112A from them."),
+    "foreign_disclosed": ("Foreign shares, RSUs, ESOPs or foreign bank accounts are reported in Schedule FA", 10,
+                          "Not disclosing foreign assets can attract penalties even when no tax is due.",
+                          "File ITR-2 or ITR-3 and complete Schedule FA for assets held at any time in the calendar year."),
+    "proofs_ready": ("I hold proof for every deduction and exemption I am claiming (HRA, 80C, 80D)", 8,
+                     "Claims without proof are the first thing to fail in a query or scrutiny.",
+                     "Keep rent receipts, premium receipts and investment statements for at least 6 years."),
+    "bank_validated": ("My refund bank account is pre-validated on the e-filing portal", 7,
+                       "A refund can only be credited to a validated account that is linked to your PAN.",
+                       "Add and validate the account under My Profile before you file."),
+    "everify_planned": ("I will e-verify the return within 30 days of filing", 10,
+                        "A return that is not e-verified is treated as not filed.",
+                        "E-verify with Aadhaar OTP or net banking right after you submit."),
+}
+
+# Only ask about these when they apply.
+CHECKLIST_NEEDS = {"cg_cost": "has_sales", "foreign_disclosed": "has_foreign"}
+
+
+def prefiling_check(ais: dict[str, float], itr: dict[str, float], answers: dict[str, bool],
+                    has_sales: bool | None = None, has_foreign: bool = False) -> dict:
+    """Score how ready a return is to file, 0 to 100, and list what to fix first.
+
+    This is a heuristic checklist, not a prediction of whether a notice will come.
+    Each AIS mismatch costs points by severity (25 high, 10 medium, capped at 60);
+    each checklist item that does not hold costs its weight.
+    """
+    rec = reconcile_ais(ais, itr)
+    if has_sales is None:
+        has_sales = float(ais.get("securities_sale", 0) or 0) > 0
+    applies = {"has_sales": has_sales, "has_foreign": has_foreign}
+    issues: list[dict] = []
+
+    ais_loss = 0
+    for f in rec["flags"]:
+        pts = 25 if f["severity"] == "high" else 10
+        ais_loss += pts
+        issues.append({"source": "AIS", "severity": f["severity"], "points": pts,
+                       "title": f"{f['label']}: AIS shows {_rs(f['ais'])}, your return {_rs(f['itr'])}",
+                       "why": f"The {_rs(f['gap'])} gap is what the department's system will notice.",
+                       "fix": f"{f['fix']} (in {f['schedule']})"})
+    ais_loss = min(ais_loss, 60)
+
+    list_loss = 0
+    for key, (statement, pts, why, fix) in CHECKLIST.items():
+        need = CHECKLIST_NEEDS.get(key)
+        if need and not applies[need]:
+            continue
+        if not answers.get(key, False):
+            list_loss += pts
+            issues.append({"source": "Checklist", "severity": "high" if pts >= 15 else "medium", "points": pts,
+                           "title": f"Not confirmed: {statement[0].lower()}{statement[1:]}",
+                           "why": why, "fix": fix})
+
+    score = max(0, 100 - ais_loss - list_loss)
+    grade = "Ready to file" if score >= 85 else ("Fix a few things first" if score >= 60 else "Not ready to file")
+    issues.sort(key=lambda i: (-i["points"], i["source"] != "AIS"))
+    return {"score": score, "grade": grade, "issues": issues, "ais": rec,
+            "points_lost": {"ais": ais_loss, "checklist": list_loss},
+            "note": "A readiness score from a checklist and your AIS comparison. It is not a prediction of whether you "
+                    "will get a notice, and it does not replace checking the return yourself."}
+
+
+def _rs(x: float) -> str:
+    s = str(abs(round(x)))
+    if len(s) > 3:
+        head, tail, groups = s[:-3], s[-3:], []
+        while len(head) > 2:
+            groups.insert(0, head[-2:])
+            head = head[:-2]
+        if head:
+            groups.insert(0, head)
+        s = ",".join(groups) + "," + tail
+    return ("-" if x < 0 else "") + "Rs " + s
