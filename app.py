@@ -53,43 +53,57 @@ PAGES = {
     "page_funnel": ("Team only", "Funnel dashboard", ":material/filter_alt:", "funnel"),
 }
 
-st.markdown("""
+st.html("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-html, body, [class*="css"], .stApp, button, input, textarea, select { font-family: 'Inter', system-ui, sans-serif !important; }
-.stApp { background: #ffffff; }
+:root { --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --brand:#0f766e; --brand-soft:#ccfbf1; --mint:#b8f5d0; }
+html, body, .stApp, button, input, textarea, select, [data-testid="stMarkdownContainer"] { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif !important; }
+.stApp { background: linear-gradient(180deg, #f0fdf9 0px, #ffffff 260px); }
 header[data-testid="stHeader"] { background: transparent; }
 #MainMenu, footer, [data-testid="stDecoration"], [data-testid="stToolbarActions"], [data-testid="stMainMenu"] { visibility: hidden; height: 0; }
-.block-container { max-width: 1080px; padding-top: 2.2rem; padding-bottom: 4rem; }
-section[data-testid="stSidebar"] { background: #fafafa; border-right: 1px solid #ececec; }
-[data-testid="stSidebarNav"] a span { font-size: 0.92rem; }
+.block-container { max-width: 1100px; padding-top: 2rem; padding-bottom: 4rem; }
+section[data-testid="stSidebar"] { background: #f8fafc; border-right: 1px solid var(--line); }
+[data-testid="stSidebarNav"] a { border-radius: 10px; }
+[data-testid="stSidebarNav"] a[aria-current="page"] { background: var(--brand-soft) !important; }
+[data-testid="stSidebarNav"] a[aria-current="page"] span { color: var(--brand) !important; font-weight: 600; }
+[data-testid="stSidebarNav"] a span { font-size: 0.92rem; color: #334155; }
+[data-testid="stNavSectionHeader"] { color: var(--muted) !important; font-size: 0.72rem !important; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; }
 [data-testid="stLogo"] { height: 2.4rem; max-width: 100%; }
-[data-testid="stSidebarNavSeparator"] { margin: 0.4rem 0; }
-.brand { font-weight: 700; font-size: 1.15rem; letter-spacing: -0.01em; color: #111; }
-.brand-sub { color: #6b6b6b; font-size: 0.82rem; margin-top: 2px; }
-.eyebrow { display: inline-block; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
-           color: #0f5132; background: #b8f5d0; padding: 3px 10px; border-radius: 999px; margin-bottom: 0.5rem; }
-.page-title { font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; color: #111; margin: 0 0 0.25rem 0; line-height: 1.2; }
-.stMarkdown p { color: #2b2b2b; }
-h2, h3 { letter-spacing: -0.01em; font-weight: 650 !important; }
-div[data-testid="stMetric"] { background: #fff; border: 1px solid #e7e7e7; border-radius: 14px; padding: 14px 18px; }
-div[data-testid="stMetricLabel"] p { color: #6b6b6b !important; font-size: 0.82rem !important; }
-div[data-testid="stMetricValue"] { font-size: 1.6rem !important; font-weight: 650; letter-spacing: -0.01em; }
-.stButton > button, .stDownloadButton > button { background: #111; color: #fff; border: 1px solid #111; border-radius: 10px;
-           padding: 0.45rem 1.1rem; font-weight: 500; }
-.stButton > button:hover { background: #2a2a2a; color: #fff; border-color: #2a2a2a; }
+.hero { border: 1px solid var(--line); border-radius: 18px; padding: 22px 26px; margin-bottom: 8px;
+        background: linear-gradient(120deg, #ffffff 0%, #ffffff 55%, var(--tint) 100%); box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+.eyebrow { display: inline-block; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+           color: var(--fg); background: var(--tint); padding: 4px 11px; border-radius: 999px; }
+.page-title { font-size: 1.9rem; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); margin: 10px 0 2px; line-height: 1.2; }
+.page-sub { color: var(--muted); font-size: 0.95rem; margin: 0; }
+h2, h3 { letter-spacing: -0.01em; font-weight: 650 !important; color: var(--ink); }
+div[data-testid="stMetric"] { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--brand);
+           border-radius: 14px; padding: 14px 18px; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+div[data-testid="stMetricLabel"] p { color: var(--muted) !important; font-size: 0.8rem !important; font-weight: 500; }
+div[data-testid="stMetricValue"] { font-size: 1.55rem !important; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); }
+.stButton > button, .stDownloadButton > button, .stFormSubmitButton > button { background: var(--brand); color: #fff; border: 1px solid var(--brand);
+           border-radius: 10px; padding: 0.45rem 1.15rem; font-weight: 600; }
+.stButton > button:hover, .stFormSubmitButton > button:hover { background: #115e59; color: #fff; border-color: #115e59; }
 div[data-baseweb="input"], div[data-baseweb="select"] > div, div[data-baseweb="textarea"] { border-radius: 10px !important; }
-details[data-testid="stExpander"], div[data-testid="stExpander"] details { border: 1px solid #e7e7e7 !important; border-radius: 12px !important; }
+[data-testid="stExpander"] details { border: 1px solid var(--line) !important; border-radius: 12px !important; background: #fff; }
 div[data-testid="stAlert"] { border-radius: 12px; }
-div[data-testid="stTable"] table, div[data-testid="stDataFrame"] { border-radius: 12px; }
-.disclaimer { color: #8a8a8a; font-size: 0.78rem; margin-top: 2.5rem; border-top: 1px solid #efefef; padding-top: 0.8rem; }
+[data-testid="stTable"] table { border-radius: 12px; overflow: hidden; }
+.disclaimer { color: #94a3b8; font-size: 0.78rem; margin-top: 2.5rem; border-top: 1px solid #f1f5f9; padding-top: 0.8rem; }
 </style>
-""", unsafe_allow_html=True)
+""")
+
+
+GROUP_COLORS = {  # tint, text
+    "Filing": ("#ccfbf1", "#0f766e"), "Mutual funds": ("#dcfce7", "#15803d"),
+    "Stocks and trading": ("#e0e7ff", "#4338ca"), "After filing": ("#fef3c7", "#b45309"),
+    "Ask": ("#f3e8ff", "#7e22ce"), "Team only": ("#f1f5f9", "#334155"),
+}
 
 
 def page_head(key: str) -> None:
     group, title, _, _ = PAGES[key]
-    st.markdown(f'<span class="eyebrow">{group}</span><div class="page-title">{title}</div>', unsafe_allow_html=True)
+    tint, fg = GROUP_COLORS[group]
+    st.html(f'<div class="hero" style="--tint:{tint};--fg:{fg}"><span class="eyebrow">{group}</span>'
+            f'<div class="page-title">{title}</div></div>')
 
 
 st.logo(str(ROOT / "assets" / "logo.svg"), size="large")
@@ -475,7 +489,7 @@ def page_sip():
     c.metric("Estimated gain", inr(f["gain"]))
     growth = pd.DataFrame([{"Year": y, "Invested": sip_future_value(monthly, rate, y)["invested"],
                             "Value": sip_future_value(monthly, rate, y)["future_value"]} for y in range(1, years + 1)])
-    st.area_chart(growth.set_index("Year"), color=["#c9c9c9", "#2fbf71"], height=240, stack=False)
+    st.area_chart(growth.set_index("Year"), color=["#cbd5e1", "#0f766e"], height=240, stack=False)
     st.subheader("Direct vs regular plan")
     dv1, dv2 = st.columns(2)
     ter_d = dv1.number_input("Direct plan expense ratio (%)", 0.0, 3.0, 0.6, 0.05)
@@ -558,5 +572,5 @@ for _key, (_group, _title, _icon, _path) in PAGES.items():
         st.Page(globals()[_key], title=_title, icon=_icon, default=_key == "page_calc",
                 **({} if _key == "page_calc" else {"url_path": _path})))
 st.navigation(_sections, expanded=True).run()
-st.markdown('<div class="disclaimer">An estimate to guide you, not tax advice. Rules for FY 2025-26 (AY 2026-27). '
-            'Check with a CA for notices, NRI status or business income.</div>', unsafe_allow_html=True)
+st.html('<div class="disclaimer">An estimate to guide you, not tax advice. Rules for FY 2025-26 (AY 2026-27). '
+            'Check with a CA for notices, NRI status or business income.</div>')

@@ -1,4 +1,4 @@
 anthropic>=2.23
 pandas>=2.0
-streamlit>=1.40
+streamlit==1.68.0
 pytest>=8.0
