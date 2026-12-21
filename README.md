@@ -31,7 +31,7 @@ pytest -q                              # 117 tests: tax cases, tools, portfolio 
 python -m evals.run_evals              # offline baseline scorecard -> evals/reports/baseline.md
 python -m funnel.generate_data         # simulated season -> funnel/data/
 python -m funnel.analyze               # SQL + A/B readout -> funnel/reports/funnel_report.md
-streamlit run app.py                   # user view: calculator + assistant only
+streamlit run app.py                   # user view: 13 tools + assistant, grouped in a sidebar
 ITR_COPILOT_TEAM=1 streamlit run app.py  # team view: adds eval scorecard, funnel, debug details
 ```
 

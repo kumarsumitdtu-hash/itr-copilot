@@ -31,20 +31,72 @@ from itr_copilot.tools import (capital_gains, itr_form_finder, late_filing_check
 ROOT = Path(__file__).parent
 TEAM = os.environ.get("ITR_COPILOT_TEAM") == "1" or st.query_params.get("team") == "1"
 
-st.set_page_config(page_title="ITR Copilot", layout="wide")
-st.title("ITR Copilot")
-st.caption(f"Compare your tax under the old and new regime and get plain-English answers. FY {FY}. "
-           "An estimate to guide you, not tax advice.")
+st.set_page_config(page_title="ITR Copilot", page_icon=":material/receipt_long:", layout="wide")
 
-USER_TABS = ["Regime calculator", "Save more tax", "Capital gains", "Tax by fund type", "MF tax harvesting",
-             "Trader tax (F&O, intraday)", "Trade charges", "Stocks, RSUs and dividends", "AIS check", "Notice help",
-             "Which ITR form?", "Deadlines and late fees", "SIP planner", "Ask a tax question"]
-tab_names = USER_TABS + (["Eval scorecard", "Funnel dashboard"] if TEAM else [])
-tabs = st.tabs(tab_names)
-(calc_tab, save_tab, cg_tab, fund_tab, harvest_tab, trader_tab, charges_tab, stocks_tab, ais_tab, notice_tab,
- itr_tab, late_tab, sip_tab, chat_tab) = tabs[:14]
+PAGES = {
+    # key: (group, title, icon, url path)
+    "page_calc": ("Filing", "Regime and refund", ":material/calculate:", "regime"),
+    "page_save": ("Filing", "Save more tax", ":material/savings:", "save-tax"),
+    "page_itr": ("Filing", "Which ITR form?", ":material/description:", "itr-form"),
+    "page_late": ("Filing", "Deadlines and late fees", ":material/event:", "late-filing"),
+    "page_cg": ("Mutual funds", "Capital gains", ":material/trending_up:", "capital-gains"),
+    "page_fund": ("Mutual funds", "Tax by fund type", ":material/category:", "fund-type"),
+    "page_harvest": ("Mutual funds", "MF tax harvesting", ":material/agriculture:", "harvesting"),
+    "page_sip": ("Mutual funds", "SIP planner", ":material/show_chart:", "sip"),
+    "page_trader": ("Stocks and trading", "Trader tax (F&O, intraday)", ":material/candlestick_chart:", "trader-tax"),
+    "page_charges": ("Stocks and trading", "Trade charges", ":material/receipt:", "trade-charges"),
+    "page_stocks": ("Stocks and trading", "Stocks, RSUs and dividends", ":material/account_balance:", "stocks"),
+    "page_ais": ("After filing", "AIS check", ":material/fact_check:", "ais"),
+    "page_notice": ("After filing", "Notice help", ":material/mail:", "notices"),
+    "page_chat": ("Ask", "Ask a tax question", ":material/chat:", "ask"),
+    "page_evals": ("Team only", "Eval scorecard", ":material/rule:", "evals"),
+    "page_funnel": ("Team only", "Funnel dashboard", ":material/filter_alt:", "funnel"),
+}
 
-with calc_tab:
+st.markdown("""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+html, body, [class*="css"], .stApp, button, input, textarea, select { font-family: 'Inter', system-ui, sans-serif !important; }
+.stApp { background: #ffffff; }
+header[data-testid="stHeader"] { background: transparent; }
+#MainMenu, footer, [data-testid="stDecoration"], [data-testid="stToolbarActions"], [data-testid="stMainMenu"] { visibility: hidden; height: 0; }
+.block-container { max-width: 1080px; padding-top: 2.2rem; padding-bottom: 4rem; }
+section[data-testid="stSidebar"] { background: #fafafa; border-right: 1px solid #ececec; }
+[data-testid="stSidebarNav"] a span { font-size: 0.92rem; }
+[data-testid="stLogo"] { height: 2.4rem; max-width: 100%; }
+[data-testid="stSidebarNavSeparator"] { margin: 0.4rem 0; }
+.brand { font-weight: 700; font-size: 1.15rem; letter-spacing: -0.01em; color: #111; }
+.brand-sub { color: #6b6b6b; font-size: 0.82rem; margin-top: 2px; }
+.eyebrow { display: inline-block; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+           color: #0f5132; background: #b8f5d0; padding: 3px 10px; border-radius: 999px; margin-bottom: 0.5rem; }
+.page-title { font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; color: #111; margin: 0 0 0.25rem 0; line-height: 1.2; }
+.stMarkdown p { color: #2b2b2b; }
+h2, h3 { letter-spacing: -0.01em; font-weight: 650 !important; }
+div[data-testid="stMetric"] { background: #fff; border: 1px solid #e7e7e7; border-radius: 14px; padding: 14px 18px; }
+div[data-testid="stMetricLabel"] p { color: #6b6b6b !important; font-size: 0.82rem !important; }
+div[data-testid="stMetricValue"] { font-size: 1.6rem !important; font-weight: 650; letter-spacing: -0.01em; }
+.stButton > button, .stDownloadButton > button { background: #111; color: #fff; border: 1px solid #111; border-radius: 10px;
+           padding: 0.45rem 1.1rem; font-weight: 500; }
+.stButton > button:hover { background: #2a2a2a; color: #fff; border-color: #2a2a2a; }
+div[data-baseweb="input"], div[data-baseweb="select"] > div, div[data-baseweb="textarea"] { border-radius: 10px !important; }
+details[data-testid="stExpander"], div[data-testid="stExpander"] details { border: 1px solid #e7e7e7 !important; border-radius: 12px !important; }
+div[data-testid="stAlert"] { border-radius: 12px; }
+div[data-testid="stTable"] table, div[data-testid="stDataFrame"] { border-radius: 12px; }
+.disclaimer { color: #8a8a8a; font-size: 0.78rem; margin-top: 2.5rem; border-top: 1px solid #efefef; padding-top: 0.8rem; }
+</style>
+""", unsafe_allow_html=True)
+
+
+def page_head(key: str) -> None:
+    group, title, _, _ = PAGES[key]
+    st.markdown(f'<span class="eyebrow">{group}</span><div class="page-title">{title}</div>', unsafe_allow_html=True)
+
+
+st.logo(str(ROOT / "assets" / "logo.svg"), size="large")
+
+
+def page_calc():
+    page_head("page_calc")
     with st.expander("Import from Form 16: paste Part B text to fill the form"):
         f16_text = st.text_area("Form 16 Part B text", SAMPLE_FORM16, height=180)
         if st.button("Fill from Form 16"):
@@ -65,6 +117,7 @@ with calc_tab:
     ltcg = c3.number_input("Equity LTCG (112A)", 0, 10_000_000, 0, step=10_000)
     p = TaxProfile(age=age, salary=salary, other_income=other, hra_exemption=hra, sec_80c=c80,
                    sec_80d_self=d80, home_loan_interest=home, sec_80ccd_1b=nps, ltcg_112a=ltcg)
+    st.session_state["profile"] = p
     cmp = compare_regimes(p)
     m1, m2, m3 = st.columns(3)
     m1.metric("Old regime tax", inr(cmp["old"]["total_tax"]))
@@ -108,8 +161,10 @@ with calc_tab:
         with st.expander("Raw engine output"):
             st.json(cmp)
 
-with save_tab:
+def page_save():
+    page_head("page_save")
     st.write("How much more could you save in the old regime, and is it worth it?")
+    p = st.session_state.get("profile") or TaxProfile(age=30, salary=1_500_000, sec_80c=150_000, sec_80d_self=25_000)
     plan = tax_saving_plan(p)
     st.table(pd.DataFrame([{"Section": o["section"], "What counts": o["what"], "Unused limit": inr(o["unused_limit"]),
                             "Tax you'd save": inr(o["tax_saved"])} for o in plan["options"]]).set_index("Section"))
@@ -122,9 +177,10 @@ with save_tab:
                 "Invest for your goals, not for the deduction.")
     else:
         st.success("With these investments, the old regime becomes the better choice for you.")
-    st.caption("Uses the figures from the Regime calculator tab.")
+    st.caption("Uses your figures from the Regime and refund page (or a sample profile if you haven't filled it in).")
 
-with cg_tab:
+def page_cg():
+    page_head("page_cg")
     st.write("Sold mutual funds or shares? See whether it's short- or long-term and the tax on it.")
     g1, g2, g3 = st.columns(3)
     asset = g1.selectbox("What did you sell?", ["Equity mutual fund or shares", "Debt mutual fund (bought after Mar 2023)"])
@@ -149,7 +205,8 @@ with cg_tab:
     except ValueError as e:
         st.error(str(e).capitalize() + ".")
 
-with fund_tab:
+def page_fund():
+    page_head("page_fund")
     st.write("Every kind of fund and security has its own holding period and rate, and the rules depend on when "
              "you bought and sold. Only the inputs that matter for your choice are shown.")
     f1, f2, f3 = st.columns(3)
@@ -196,7 +253,8 @@ with fund_tab:
         except ValueError as e:
             st.error(str(e).capitalize() + ".")
 
-with harvest_tab:
+def page_harvest():
+    page_head("page_harvest")
     st.write("Enter your mutual fund lots (from your CAS statement). We apply FIFO, 2018 grandfathering and loss "
              "set-off, then suggest gain and loss harvesting before 31 March. Sample portfolio shown.")
     default_lots = pd.DataFrame([
@@ -239,7 +297,8 @@ with harvest_tab:
     except (ValueError, KeyError) as e:
         st.error(f"Check the lots: {e}")
 
-with trader_tab:
+def page_trader():
+    page_head("page_trader")
     st.write("Salaried and trading on the side? See how intraday, F&O and delivery trades are taxed together.")
     x1, x2, x3 = st.columns(3)
     t_sal = x1.number_input("Salary", 0, 100_000_000, 1_500_000, step=50_000)
@@ -264,7 +323,8 @@ with trader_tab:
     for n in tr["notes"]:
         st.caption(n)
 
-with charges_tab:
+def page_charges():
+    page_head("page_charges")
     st.write("What a trade really costs: brokerage, STT, stamp duty, exchange and SEBI fees, and GST.")
     y1, y2, y3 = st.columns(3)
     seg = y1.selectbox("Segment", list(CHARGE_RATES), format_func=str.capitalize)
@@ -281,7 +341,8 @@ with charges_tab:
     c.metric("Price move to break even", f"{ch['breakeven_move_pct']}%")
     st.caption("F&O STT as raised from 1 Apr 2026. Exchange charges are approximate NSE rates; check your contract note.")
 
-with stocks_tab:
+def page_stocks():
+    page_head("page_stocks")
     st.markdown("**Buyback**")
     b1, b2, b3, b4 = st.columns(4)
     bb_date = b1.date_input("Buyback date", date(2026, 6, 1))
@@ -326,7 +387,8 @@ with stocks_tab:
     st.write(f"Total {inr(dt['total'])}; TDS already deducted {inr(dt['tds_deducted'])}; tax at 30% slab "
              f"{inr(dt['tax_due'])}; still to pay {inr(dt['balance_payable'])}.")
 
-with ais_tab:
+def page_ais():
+    page_head("page_ais")
     st.write("Check your return against AIS before filing. Mismatches are the top cause of notices.")
     rows = []
     sample_ais = {"salary": 1_580_000, "savings_interest": 14_200, "fd_interest": 62_000, "dividends": 4_800,
@@ -344,7 +406,8 @@ with ais_tab:
                     f"Fix in {f['schedule']}: {f['fix']}")
     st.caption(res["note"])
 
-with notice_tab:
+def page_notice():
+    page_head("page_notice")
     st.write("Got a notice? Paste its subject line or pick the section.")
     n1, n2 = st.columns(2)
     txt = n1.text_input("Notice text or section", "Communication of proposed adjustment u/s 143(1)(a)")
@@ -360,7 +423,8 @@ with notice_tab:
     else:
         st.info("I couldn't find a section number. Look for 'u/s' or 'section' on the notice.")
 
-with itr_tab:
+def page_itr():
+    page_head("page_itr")
     st.write("Answer a few questions to find your form.")
     i1, i2 = st.columns(2)
     inc = i1.number_input("Total income for the year", 0, 1_000_000_000, 1_200_000, step=50_000)
@@ -377,7 +441,8 @@ with itr_tab:
     st.success(f"File **{res['form']}**. {res['why']}")
     st.caption(f"Due date for AY 2026-27: {date.fromisoformat(res['due_date']):%d %B %Y}.")
 
-with late_tab:
+def page_late():
+    page_head("page_late")
     st.write("Missed the deadline? See what it costs and what you can still do.")
     l1, l2, l3 = st.columns(3)
     fdate = l1.date_input("Filing date", date.today())
@@ -396,7 +461,8 @@ with late_tab:
     else:
         st.error(lc["note"])
 
-with sip_tab:
+def page_sip():
+    page_head("page_sip")
     st.write("See what a monthly SIP could grow to. Returns are not guaranteed.")
     p1, p2, p3 = st.columns(3)
     monthly = p1.number_input("Monthly SIP", 500, 10_000_000, 10_000, step=500)
@@ -407,6 +473,9 @@ with sip_tab:
     a.metric("You invest", inr(f["invested"]))
     b.metric("Estimated value", inr(f["future_value"]))
     c.metric("Estimated gain", inr(f["gain"]))
+    growth = pd.DataFrame([{"Year": y, "Invested": sip_future_value(monthly, rate, y)["invested"],
+                            "Value": sip_future_value(monthly, rate, y)["future_value"]} for y in range(1, years + 1)])
+    st.area_chart(growth.set_index("Year"), color=["#c9c9c9", "#2fbf71"], height=240, stack=False)
     st.subheader("Direct vs regular plan")
     dv1, dv2 = st.columns(2)
     ter_d = dv1.number_input("Direct plan expense ratio (%)", 0.0, 3.0, 0.6, 0.05)
@@ -417,7 +486,8 @@ with sip_tab:
     st.caption("An ELSS SIP also counts toward 80C in the old regime (each instalment has a 3-year lock-in). "
                "Equity gains above Rs 1.25 lakh a year are taxed at 12.5% when you sell.")
 
-with chat_tab:
+def page_chat():
+    page_head("page_chat")
     if TEAM:
         mode = st.radio("Assistant", ["baseline", "claude"], horizontal=True,
                         help="baseline runs offline; claude needs `ant auth login` or ANTHROPIC_API_KEY")
@@ -441,8 +511,9 @@ with chat_tab:
                 else:
                     st.error("Sorry, the assistant isn't available right now. The calculator still works.")
 
-if TEAM:
-  with tabs[2]:
+def page_evals():
+  page_head("page_evals")
+  if True:
       reports = sorted((ROOT / "evals" / "reports").glob("*.md"))
       if not reports:
           st.write("Run `python -m evals.run_evals` first.")
@@ -450,8 +521,9 @@ if TEAM:
           with st.expander(r.stem, expanded=True):
               st.markdown(r.read_text(encoding="utf-8"))
 
-if TEAM:
-  with tabs[3]:
+def page_funnel():
+  page_head("page_funnel")
+  if True:
       db = ROOT / "funnel" / "data" / "itr_funnel.db"
       if not db.exists():
           # First run on a fresh deploy: rebuild the simulated season (seeded, about 3 seconds).
@@ -475,3 +547,16 @@ if TEAM:
           if rep.exists():
               with st.expander("Full analysis and A/B readout"):
                   st.markdown(rep.read_text(encoding="utf-8"))
+
+
+# ---- Navigation -------------------------------------------------------------------------------
+_sections: dict[str, list] = {}
+for _key, (_group, _title, _icon, _path) in PAGES.items():
+    if _group == "Team only" and not TEAM:
+        continue
+    _sections.setdefault(_group, []).append(
+        st.Page(globals()[_key], title=_title, icon=_icon, default=_key == "page_calc",
+                **({} if _key == "page_calc" else {"url_path": _path})))
+st.navigation(_sections, expanded=True).run()
+st.markdown('<div class="disclaimer">An estimate to guide you, not tax advice. Rules for FY 2025-26 (AY 2026-27). '
+            'Check with a CA for notices, NRI status or business income.</div>', unsafe_allow_html=True)
