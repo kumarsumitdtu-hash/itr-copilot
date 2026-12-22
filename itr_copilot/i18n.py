@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import re
 
-LANGUAGES = {"en": "English", "hi": "हिन्दी"}
+LANGUAGES = {"en": "English", "hi": "हिन्दी", "te": "తెలుగు (beta)"}
 
 HI: dict[str, str] = {
     # --- navigation groups
@@ -30,6 +30,11 @@ HI: dict[str, str] = {
     "Ask": "पूछें",
     "About": "जानकारी",
     "Privacy and trust": "गोपनीयता और भरोसा",
+    "What this app doesn't cover": "यह ऐप क्या कवर नहीं करता",
+    "Tax calendar": "कर कैलेंडर", "Year-end summary": "साल के अंत का सार",
+    "Where the numbers stop, so you know when to ask a CA.": "आंकड़े कहां तक सही हैं, ताकि आप जान सकें कि CA से कब पूछना है।",
+    "Every date that matters this year, with the amount due.": "इस साल की हर ज़रूरी तारीख, देय राशि के साथ।",
+    "Your tax year on one card you can save or share.": "आपका कर वर्ष एक कार्ड में, जिसे आप सेव या शेयर कर सकते हैं।",
     "What happens to what you type, in plain words.": "आप जो लिखते हैं उसका क्या होता है, सरल शब्दों में।",
     "Team only": "केवल टीम के लिए",
     # --- page titles
@@ -183,19 +188,95 @@ HI: dict[str, str] = {
         "यह मार्गदर्शन के लिए अनुमान है, कर सलाह नहीं। नियम FY 2025-26 (AY 2026-27) के हैं। नोटिस, NRI स्थिति या व्यावसायिक आय के लिए CA से पूछें।",
 }
 
+# Telugu: navigation, headers and the regime and refund screen. Everything else falls back to English.
+# AI-written draft, to be reviewed by a native speaker. Keys must be English texts the app already uses.
+TE: dict[str, str] = {
+    "Filing": "రిటర్న్ దాఖలు", "Mutual funds": "మ్యూచువల్ ఫండ్స్", "Stocks and trading": "షేర్లు మరియు ట్రేడింగ్",
+    "After filing": "దాఖలు తర్వాత", "Ask": "అడగండి", "About": "సమాచారం", "Team only": "టీమ్ కోసం మాత్రమే",
+    "Regime and refund": "పన్ను విధానం మరియు రీఫండ్", "Save more tax": "మరింత పన్ను ఆదా చేయండి",
+    "Which ITR form?": "ఏ ITR ఫారం?", "Deadlines and late fees": "గడువులు మరియు ఆలస్య రుసుములు",
+    "Tax calendar": "పన్ను క్యాలెండర్", "Pre-filing check": "దాఖలుకు ముందు తనిఖీ",
+    "Capital gains": "మూలధన లాభాలు", "Tax by fund type": "ఫండ్ రకం ప్రకారం పన్ను",
+    "MF tax harvesting": "MF ట్యాక్స్ హార్వెస్టింగ్", "SIP planner": "SIP ప్లానర్",
+    "Trader tax (F&O, intraday)": "ట్రేడర్ పన్ను (F&O, ఇంట్రాడే)", "Trade charges": "ట్రేడ్ చార్జీలు",
+    "Stocks, RSUs and dividends": "షేర్లు, RSUలు మరియు డివిడెండ్లు", "Year-end summary": "సంవత్సరాంత సారాంశం",
+    "Notice help": "నోటీసు సహాయం", "Ask a tax question": "పన్ను ప్రశ్న అడగండి",
+    "Privacy and trust": "గోప్యత మరియు నమ్మకం", "What this app doesn't cover": "ఈ యాప్ దేనిని కవర్ చేయదు",
+    "AI quality dashboard": "AI నాణ్యత డాష్‌బోర్డ్", "Funnel dashboard": "ఫన్నెల్ డాష్‌బోర్డ్",
+    "Old vs new regime, refund and HRA, in one place.": "పాత vs కొత్త పన్ను విధానం, రీఫండ్ మరియు HRA, ఒకే చోట.",
+    "What each unused deduction would save you.": "మిగిలిన ప్రతి తగ్గింపుతో మీరు ఎంత ఆదా చేయవచ్చు.",
+    "Answer a few questions; the form is picked for you.": "కొన్ని ప్రశ్నలకు సమాధానం ఇవ్వండి; మీ ఫారం ఎంపిక అవుతుంది.",
+    "What missing the deadline costs, and what you can still do.": "గడువు మిస్ అయితే ఎంత ఖర్చవుతుంది, ఇంకా ఏమి చేయవచ్చు.",
+    "Every date that matters this year, with the amount due.": "ఈ సంవత్సరంలో ముఖ్యమైన ప్రతి తేదీ, చెల్లించాల్సిన మొత్తంతో.",
+    "Catch mismatches before the tax department does, and see how ready your return is.":
+        "పన్ను శాఖ కంటే ముందే తేడాలను గుర్తించండి, మీ రిటర్న్ ఎంత సిద్ధంగా ఉందో చూడండి.",
+    "Short- or long-term, and the tax on it.": "స్వల్పకాలిక లేదా దీర్ఘకాలిక, మరియు దానిపై పన్ను.",
+    "Rules by fund type, purchase date and sale date.": "ఫండ్ రకం, కొనుగోలు తేదీ, అమ్మకం తేదీ ప్రకారం నియమాలు.",
+    "Book losses and tax-free gains before 31 March.": "మార్చి 31కి ముందు నష్టాలను మరియు పన్ను రహిత లాభాలను బుక్ చేయండి.",
+    "What a monthly SIP could grow to.": "నెలవారీ SIP ఎంతకు పెరగవచ్చు.",
+    "Intraday, F&O and delivery trades, taxed together.": "ఇంట్రాడే, F&O మరియు డెలివరీ ట్రేడ్లు, కలిపి పన్నుతో.",
+    "Everything a trade really costs.": "ఒక ట్రేడ్‌కు నిజంగా అయ్యే ఖర్చు.",
+    "Buybacks, bonus and split, US RSUs and dividends.": "బైబ్యాక్, బోనస్ మరియు స్ప్లిట్, US RSUలు మరియు డివిడెండ్లు.",
+    "Your tax year on one card you can save or share.": "మీ పన్ను సంవత్సరం ఒకే కార్డులో, సేవ్ చేయవచ్చు లేదా షేర్ చేయవచ్చు.",
+    "What your notice means and what to do next.": "మీ నోటీసు అర్థం ఏమిటి, తర్వాత ఏమి చేయాలి.",
+    "Plain-English answers, with the rules they rely on.": "సరళమైన భాషలో సమాధానాలు, వాటి ఆధారమైన నియమాలతో.",
+    "What happens to what you type, in plain words.": "మీరు టైప్ చేసినదానికి ఏమవుతుందో, సరళమైన మాటల్లో.",
+    "Where the numbers stop, so you know when to ask a CA.": "లెక్కలు ఎంతవరకు సరైనవో, CAని ఎప్పుడు అడగాలో తెలుసుకోవడానికి.",
+    "Does the assistant clear the launch bar, and where does it fail.": "అసిస్టెంట్ లాంచ్ ప్రమాణాన్ని చేరుకుంటుందా, ఎక్కడ విఫలమవుతుంది.",
+    "Where filers drop off (simulated season).": "దాఖలు చేసేవారు ఎక్కడ ఆగిపోతారు (సిమ్యులేటెడ్ సీజన్).",
+    "Old regime": "పాత విధానం", "New regime": "కొత్త విధానం",
+    "old regime": "పాత పన్ను విధానం", "new regime": "కొత్త పన్ను విధానం",
+    "Tax": "పన్ను", "You keep": "మీ దగ్గర మిగిలేది",
+    "Gross salary (Rs/yr)": "మొత్తం జీతం (₹/సంవత్సరం)", "Age": "వయసు", "Interest / other income": "వడ్డీ / ఇతర ఆదాయం",
+    "HRA exemption": "HRA మినహాయింపు", "80D health insurance": "80D ఆరోగ్య బీమా",
+    "Home loan interest 24(b)": "గృహ రుణ వడ్డీ 24(b)", "Own NPS 80CCD(1B)": "సొంత NPS 80CCD(1B)",
+    "Equity LTCG (112A)": "ఈక్విటీ LTCG (112A)",
+    "Old regime tax": "పాత విధానంలో పన్ను", "New regime tax": "కొత్త విధానంలో పన్ను",
+    "Pick the {regime}": "ఎంచుకోండి: {regime}", "saves {amt}": "{amt} ఆదా",
+    "Where your tax comes from": "మీ పన్ను ఎక్కడి నుండి వస్తుంది",
+    "Taxable income": "పన్ను విధించదగిన ఆదాయం", "Total deductions": "మొత్తం తగ్గింపులు", "Total tax": "మొత్తం పన్ను",
+    "Refund or tax to pay": "రీఫండ్ లేదా చెల్లించాల్సిన పన్ను",
+    "Your TDS matches your tax exactly.": "మీ TDS మీ పన్నుకు సరిగ్గా సరిపోతుంది.",
+    "Language": "భాష",
+    "Hindi covers the main screens. Explanations from the tax engine stay in English for now.":
+        "ఈ భాష ప్రధాన మెనూ మరియు పన్ను విధానం స్క్రీన్‌ను కవర్ చేస్తుంది. మిగిలినవి ప్రస్తుతానికి ఇంగ్లీష్‌లో ఉంటాయి.",
+}
+
+TRANSLATIONS = {"hi": HI, "te": TE}
+
 _PLACEHOLDER = re.compile(r"\{(\w+)\}")
 
 
 def tr(text: str, lang: str = "en", **kw) -> str:
     """Translate `text` into `lang` if a translation exists, then fill {placeholders}."""
-    out = HI.get(text, text) if lang == "hi" else text
+    out = TRANSLATIONS.get(lang, {}).get(text, text)
     if kw:
         try:
             out = out.format(**kw)
         except (KeyError, IndexError, ValueError):
-            out = text.format(**kw) if lang == "hi" else out
+            out = text.format(**kw)
     return out
 
 
 def placeholders(s: str) -> set[str]:
     return set(_PLACEHOLDER.findall(s))
+
+
+def review_sheet(lang: str) -> str:
+    """CSV for a native-speaker reviewer: English, current translation, and blank columns to fill in."""
+    import csv
+    import io
+    out = io.StringIO()
+    w = csv.writer(out)
+    w.writerow(["English (source)", "Current translation (AI draft)", "Reviewer's correction", "Notes"])
+    for en, tx in TRANSLATIONS[lang].items():
+        w.writerow([en, tx, "", ""])
+    return out.getvalue()
+
+
+if __name__ == "__main__":  # python -m itr_copilot.i18n -> docs/translation_review_<lang>.csv
+    from pathlib import Path
+    docs = Path(__file__).resolve().parent.parent / "docs"
+    for code in TRANSLATIONS:
+        (docs / f"translation_review_{code}.csv").write_text(review_sheet(code), encoding="utf-8-sig")
+        print(f"wrote translation_review_{code}.csv ({len(TRANSLATIONS[code])} strings)")

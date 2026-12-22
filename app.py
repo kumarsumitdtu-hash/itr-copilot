@@ -20,6 +20,7 @@ import streamlit as st
 from itr_copilot.assistant import get_assistant, inr
 from datetime import date
 
+from itr_copilot.cas import CasError, read_cas
 from itr_copilot.compliance import AIS_ITEMS, CHECKLIST, NOTICES, prefiling_check, SAMPLE_FORM16, decode_notice, parse_form16, reconcile_ais
 from itr_copilot.explain import explain_cg, explain_fund_tax, explain_regime, to_html as why_html
 from itr_copilot.investments import direct_vs_regular, sip_future_value
@@ -34,6 +35,8 @@ from itr_copilot.tools import (capital_gains, itr_form_finder, late_filing_check
 
 from itr_copilot.i18n import LANGUAGES, tr
 from itr_copilot.privacy import redact
+from itr_copilot.summary import to_html as summary_html, year_end_summary
+from itr_copilot.taxcalendar import build_calendar, next_up, to_ics
 from itr_copilot.quality import load_report, summarise_eval, ticket_stats
 
 ROOT = Path(__file__).parent
@@ -47,6 +50,7 @@ PAGES = {
     "page_save": ("Filing", "Save more tax", ":material/savings:", "save-tax"),
     "page_itr": ("Filing", "Which ITR form?", ":material/description:", "itr-form"),
     "page_late": ("Filing", "Deadlines and late fees", ":material/event:", "late-filing"),
+    "page_calendar": ("Filing", "Tax calendar", ":material/calendar_month:", "tax-calendar"),
     "page_ais": ("Filing", "Pre-filing check", ":material/fact_check:", "pre-filing-check"),
     "page_cg": ("Mutual funds", "Capital gains", ":material/trending_up:", "capital-gains"),
     "page_fund": ("Mutual funds", "Tax by fund type", ":material/category:", "fund-type"),
@@ -55,18 +59,20 @@ PAGES = {
     "page_trader": ("Stocks and trading", "Trader tax (F&O, intraday)", ":material/candlestick_chart:", "trader-tax"),
     "page_charges": ("Stocks and trading", "Trade charges", ":material/receipt:", "trade-charges"),
     "page_stocks": ("Stocks and trading", "Stocks, RSUs and dividends", ":material/account_balance:", "stocks"),
+    "page_summary": ("After filing", "Year-end summary", ":material/summarize:", "year-end-summary"),
     "page_notice": ("After filing", "Notice help", ":material/mail:", "notices"),
     "page_chat": ("Ask", "Ask a tax question", ":material/chat:", "ask"),
     "page_privacy": ("About", "Privacy and trust", ":material/lock:", "privacy"),
+    "page_limits": ("About", "What this app doesn't cover", ":material/info:", "limits"),
     "page_evals": ("Team only", "AI quality dashboard", ":material/rule:", "evals"),
     "page_funnel": ("Team only", "Funnel dashboard", ":material/filter_alt:", "funnel"),
 }
 
 st.html("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;500;600;700&display=swap');
 :root { --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --brand:#0f766e; --brand-soft:#ccfbf1; --mint:#b8f5d0; }
-html, body, .stApp, button, input, textarea, select, [data-testid="stMarkdownContainer"] { font-family: 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, 'Segoe UI', sans-serif !important; }
+html, body, .stApp, button, input, textarea, select, [data-testid="stMarkdownContainer"] { font-family: 'Inter', 'Noto Sans Devanagari', 'Noto Sans Telugu', system-ui, -apple-system, 'Segoe UI', sans-serif !important; }
 .stApp { background: linear-gradient(180deg, #f0fdf9 0px, #ffffff 260px); }
 header[data-testid="stHeader"] { background: transparent; }
 #MainMenu, footer, [data-testid="stDecoration"], [data-testid="stToolbarActions"], [data-testid="stMainMenu"] { visibility: hidden; height: 0; }
@@ -82,7 +88,7 @@ section[data-testid="stSidebar"] { background: #f8fafc; border-right: 1px solid 
         background: linear-gradient(120deg, #ffffff 0%, #ffffff 55%, var(--tint) 100%); box-shadow: 0 1px 2px rgba(15,23,42,.04); }
 .eyebrow { display: inline-block; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
            color: var(--fg); background: var(--tint); padding: 4px 11px; border-radius: 999px; }
-.page-title { font-size: 1.9rem; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); margin: 10px 0 2px; line-height: 1.2; }
+.page-title { padding: 0; font-size: 1.9rem; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); margin: 10px 0 2px; line-height: 1.2; }
 .page-sub { color: var(--muted); font-size: 0.95rem; margin: 0; }
 .hero-art { flex: 0 0 auto; opacity: .95; }
 @media (max-width: 640px) { .hero-art { display: none; } }
@@ -131,6 +137,15 @@ div[data-testid="stAlert"] { border-radius: 12px; }
 .f16-item b { color: #0f172a; font-size: 1.05rem; }
 .f16-note { color: #475569; font-size: 0.85rem; margin-top: 12px; }
 .f16-note:empty { display: none; }
+.cal { list-style: none; padding: 0; margin: 8px 0 12px; display: flex; flex-direction: column; gap: 8px; }
+.cal-row { display: flex; gap: 14px; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: #fff; }
+.cal-row.past { opacity: .6; } .cal-row.soon { border-color: #f59e0b; background: #fffbeb; } .cal-row.today { border-color: #e11d48; background: #fff1f2; }
+.cal-date { min-width: 58px; text-align: center; display: flex; flex-direction: column; border-right: 1px solid var(--line); padding-right: 12px; }
+.cal-date b { font-size: 1.4rem; line-height: 1.1; } .cal-date span { color: #475569; font-size: .72rem; }
+.cal-body { flex: 1; } .cal-top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+.cal-body p { margin: 4px 0 0; color: #475569; font-size: .88rem; line-height: 1.5; }
+.pill { font-size: .72rem; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: #e2e8f0; color: #334155; }
+.pill.soon { background: #fde68a; color: #92400e; } .pill.today { background: #fecdd3; color: #9f1239; } .pill.later { background: #ccfbf1; color: #0f766e; }
 .gate { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; border-radius: 12px; padding: 12px 18px; margin: 10px 0 8px; }
 .gate b { font-size: 1.05rem; } .gate span { font-size: .88rem; }
 .gate.pass { background: #ccfbf1; color: #0f766e; } .gate.fail { background: #ffe4e6; color: #be123c; }
@@ -162,7 +177,7 @@ div[data-testid="stAlert"] { border-radius: 12px; }
 .why-box ul { margin: 0; padding-left: 18px; color: #334155; line-height: 1.55; }
 .why-box em { color: #64748b; font-style: normal; font-size: .85em; display: block; }
 .save-banner { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; border-radius: 16px; padding: 16px 22px; margin: 10px 0 14px;
-               background: linear-gradient(120deg, #0f766e 0%, #14b8a6 100%); color: #fff; }
+               background: linear-gradient(120deg, #115e59 0%, #0f766e 100%); color: #fff; }
 .save-banner div { display: flex; flex-direction: column; }
 .save-banner span { font-size: 0.8rem; opacity: .9; }
 .save-banner b { font-size: 2rem; line-height: 1.1; }
@@ -170,7 +185,10 @@ div[data-testid="stAlert"] { border-radius: 12px; }
 .save-banner.none { background: #f1f5f9; color: #334155; }
 .save-banner.none p, .save-banner.none span { color: #334155; }
 .save-banner.none span { font-size: 1rem; font-weight: 600; opacity: 1; }
-.disclaimer { color: #94a3b8; font-size: 0.78rem; margin-top: 2.5rem; border-top: 1px solid #f1f5f9; padding-top: 0.8rem; }
+:focus-visible { outline: 3px solid #0f766e !important; outline-offset: 2px; border-radius: 6px; }
+.stButton button, .stDownloadButton button, [data-testid="stBaseButton-secondary"], [data-testid="stBaseButton-primary"] { min-height: 44px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+.disclaimer { color: #64748b; font-size: 0.78rem; margin-top: 2.5rem; border-top: 1px solid #f1f5f9; padding-top: 0.8rem; }
 </style>
 """)
 
@@ -191,6 +209,9 @@ SUBS = {
     "page_notice": "What your notice means and what to do next.",
     "page_chat": "Plain-English answers, with the rules they rely on.",
     "page_privacy": "What happens to what you type, in plain words.",
+    "page_limits": "Where the numbers stop, so you know when to ask a CA.",
+    "page_calendar": "Every date that matters this year, with the amount due.",
+    "page_summary": "Your tax year on one card you can save or share.",
     "page_evals": "Does the assistant clear the launch bar, and where does it fail.",
     "page_funnel": "Where filers drop off (simulated season).",
 }
@@ -217,7 +238,7 @@ def page_head(key: str) -> None:
     group, title, _, _ = PAGES[key]
     tint, fg = GROUP_COLORS[group]
     st.html(f'<div class="hero" style="--tint:{tint};--fg:{fg}"><div><span class="eyebrow">{t(group)}</span>'
-            f'<div class="page-title">{t(title)}</div><p class="page-sub">{t(SUBS.get(key, ""))}</p></div>'
+            f'<h1 class="page-title">{t(title)}</h1><p class="page-sub">{t(SUBS.get(key, ""))}</p></div>'
             f'{uc.art(group, fg)}</div>')
 
 
@@ -298,7 +319,7 @@ def page_calc():
     if cmp["recommended"] == "new" and b:
         st.info(t("You'd need about {amt} more in old-regime deductions for the old regime to break even.", amt=inr(b)))
     why_panel(explain_regime(p, cmp), t("Why this number?"))
-    if st.session_state.get("lang") == "hi":
+    if st.session_state.get("lang") in ("hi", "te"):
         st.caption(t("The explanation inside is in English for now."))
     with st.expander(t("See the breakdown")):
         rows = [("Taxable income", "taxable_income"), ("Total deductions", "total_deductions"),
@@ -479,15 +500,31 @@ def page_harvest():
     st.write("Upload your mutual fund statement or type your lots. We apply FIFO, 2018 grandfathering and loss "
              "set-off, then show what you can save before 31 March. A sample portfolio is shown until you load yours.")
     with st.expander("Load from a statement (CSV)", expanded="h_stmt" not in st.session_state, icon=":material/upload_file:"):
-        st.caption("Works with a CSV or table copied from your CAS (CAMS / KFintech) or broker tradebook. Needs date, "
-                   "scheme, transaction type, units and NAV (or amount). The file is read in this session only and "
-                   "is not stored. Avoid including PAN or folio numbers.")
-        up = st.file_uploader("Statement file", type=["csv", "txt", "tsv"], key="h_file", label_visibility="collapsed")
+        st.caption("Works with the detailed CAS PDF from CAMS or KFintech, or a CSV or table from your broker tradebook "
+                   "(date, scheme, transaction type, units and NAV or amount). The file is read in this session only "
+                   "and is not stored. A CAS PDF is usually password protected: the password opens it in memory and "
+                   "is not kept. PDF layouts vary, so check the summary below before using it.")
+        up = st.file_uploader("Statement file", type=["pdf", "csv", "txt", "tsv"], key="h_file",
+                              label_visibility="collapsed")
+        cas_pw = ""
+        if up is not None and up.name.lower().endswith(".pdf"):
+            cas_pw = st.text_input("PDF password (PAN in capitals + date of birth, DDMMYYYY)", type="password",
+                                   key="h_pdf_pw")
         pasted = st.text_area("Or paste the rows here", height=110, key="h_paste",
                               placeholder="date,scheme,transaction,units,nav\n2022-04-01,Flexi Cap Fund,SIP,500,55.00")
         st.download_button("Download a sample statement", SAMPLE_STATEMENT, "sample_statement.csv", "text/csv",
                            icon=":material/download:")
-        raw = up.getvalue().decode("utf-8", errors="replace") if up else pasted
+        raw, cas_notes = (pasted, [])
+        if up is not None and up.name.lower().endswith(".pdf"):
+            try:
+                raw, cas_notes = read_cas(up.getvalue(), cas_pw or None)
+            except CasError as e:
+                raw = ""
+                st.error(str(e), icon=":material/error:")
+        elif up is not None:
+            raw = up.getvalue().decode("utf-8", errors="replace")
+        for n_ in cas_notes:
+            st.warning(n_, icon=":material/warning:")
         if raw and raw.strip():
             res = parse_statement(raw)
             if res.rows_used:
@@ -559,6 +596,7 @@ def page_harvest():
     try:
         plan = harvest_plan(lots, navs, today, done)
         saving = (plan.tax_before - plan.tax_after) * 1.04
+        st.session_state["harvest_saving"] = saving
         fy_end = date(today.year if today.month <= 3 else today.year + 1, 3, 31)
         days = (fy_end - today).days
         if saving > 0:
@@ -934,6 +972,124 @@ def page_privacy():
     st.caption("The source code, including the redaction and its tests, is public: "
                "github.com/kumarsumitdtu-hash/itr-copilot")
 
+def page_calendar():
+    page_head("page_calendar")
+    prof = st.session_state.get("profile")
+    default_tax = 100_000
+    if prof is not None:
+        c = compare_regimes(prof)
+        default_tax = max(int(c[c["recommended"]]["total_tax"]) - int(st.session_state.get("c_tds", 0)), 0)
+    k1, k2, k3 = st.columns(3)
+    tax_after = _num(k1, "Estimated tax for this year after TDS (Rs)", 0, 100_000_000, default_tax, "cal_tax", step=5_000,
+                     help="From the Regime and refund page if you filled it in. Advance tax applies from Rs 10,000.")
+    age = _num(k2, "Age", 18, 100, 30, "cal_age")
+    biz = k3.checkbox("I have business or freelance income", key="cal_biz")
+    filed = k3.checkbox("I have already filed my AY 2026-27 return", key="cal_filed")
+    evs = build_calendar(date.today(), tax_after_tds=tax_after, age=age, has_business_income=biz,
+                         filed_ay_2026_27=filed)
+    up = next_up(evs, 3)
+    if up:
+        cards = "".join(f'<div class="f16-item"><span>{e.when:%d %b %Y} · '
+                        f'{"today" if e.days == 0 else f"in {e.days} days"}</span><b>{html.escape(e.title)}</b></div>'
+                        for e in up)
+        st.html(f'<div class="f16-card"><div class="f16-head">Coming up next</div><div class="f16-grid">{cards}</div></div>')
+    if tax_after >= 10_000 and age >= 60:
+        st.info("Senior citizens without business income do not pay advance tax, so those dates are left out.")
+    elif tax_after < 10_000:
+        st.info("Your tax after TDS is under Rs 10,000, so advance tax does not apply and those dates are left out.")
+    label = {"past": "Passed", "today": "Today", "soon": "Soon", "later": "Later"}
+    def _rows(items):
+        return "".join(
+            f'<li class="cal-row {e.status}"><div class="cal-date"><b>{e.when:%d}</b><span>{e.when:%b %Y}</span></div>'
+            f'<div class="cal-body"><div class="cal-top"><b>{html.escape(e.title)}</b>'
+            f'<span class="pill {e.status}">{label[e.status]}'
+            f'{"" if e.status in ("past", "today") else f", {e.days} days"}</span></div>'
+            f'<p>{html.escape(e.detail)}{" Date assumed to repeat; confirm when notified." if e.assumed else ""}</p></div></li>'
+            for e in items)
+    st.html(f'<ul class="cal">{_rows([e for e in evs if e.status != "past"])}</ul>')
+    past = [e for e in evs if e.status == "past"]
+    if past:
+        with st.expander(f"Dates that have passed ({len(past)})"):
+            st.html(f'<ul class="cal">{_rows(past)}</ul>')
+    st.download_button("Add upcoming dates to my calendar (.ics)", to_ics(evs), "tax-calendar.ics", "text/calendar",
+                       icon=":material/event_available:")
+    st.caption("The file works with Google Calendar, Apple Calendar and Outlook, with alerts 7 days and 1 day before. "
+               "This app sends no reminders itself. The government can extend a due date by notification, so check "
+               "the income tax portal before relying on a date.")
+
+def page_summary():
+    page_head("page_summary")
+    prof = st.session_state.get("profile")
+    if prof is None:
+        st.info("Fill in the Regime and refund page first so this card uses your numbers. A sample profile is shown.")
+        prof = TaxProfile(age=30, salary=1_800_000, sec_80c=150_000, sec_80d_self=25_000)
+    cmp = compare_regimes(prof)
+    tds = int(st.session_state.get("c_tds", 100_000))
+    adv = int(st.session_state.get("c_adv", 0))
+    harvest = st.session_state.get("harvest_saving")
+    s = year_end_summary(prof, cmp, tds, adv, harvest)
+    cards = "".join(f'<div class="f16-item"><span>{html.escape(a)}</span><b>{html.escape(b)}</b></div>' for a, b in s["tiles"])
+    st.html(f'<div class="f16-card"><div class="f16-head">My tax year, {s["fy"]}</div>'
+            f'<div class="f16-grid">{cards}</div>'
+            '<div class="f16-note">An estimate from your inputs, not tax advice.</div></div>')
+    if harvest is None:
+        st.caption("Run the MF tax harvesting page to add your possible year-end saving to this card.")
+    c1, c2 = st.columns(2)
+    c1.download_button("Download the card (HTML)", summary_html(s), "my-tax-year.html", "text/html",
+                       icon=":material/download:")
+    with c2:
+        st.caption("Or copy the text:")
+    st.code(s["text"], language=None)
+    st.caption("The card contains your income and tax. Think before sharing it. Nothing is uploaded by this app.")
+
+def page_limits():
+    page_head("page_limits")
+    st.write("A tax tool is only useful if you know where it stops. Here is what this app covers, what it assumes, "
+             "and when to ask a CA.")
+    c1, c2 = st.columns(2)
+    with c1:
+        st.markdown("##### Covered")
+        st.markdown(
+            "- Resident individuals, old and new regime, FY 2025-26 (AY 2026-27)\n"
+            "- Salary, interest, rent as other income, equity and mutual fund gains, F&O and intraday for traders\n"
+            "- Capital gains by fund type, holding period and sale date, with grandfathering and set-off\n"
+            "- Standard deduction, 80C, 80D, 80CCD, home loan interest, HRA, Section 87A rebate, cess\n"
+            "- AIS comparison, notice explanations, ITR form choice, late fee and interest")
+    with c2:
+        st.markdown("##### Not covered")
+        st.markdown(
+            "- NRIs and non-residents, HUFs, firms and companies\n"
+            "- Business income other than the trader summary: presumptive taxation, depreciation, audit\n"
+            "- Surcharge marginal relief, alternative minimum tax, foreign tax credit, relief under Section 89\n"
+            "- Property sales, gifts, crypto and other digital assets, ESOP perquisite on the grant\n"
+            "- Losses carried forward from earlier years, and unused basic exemption against capital gains\n"
+            "- Exit loads, stamp duty and brokerage in the harvesting plan")
+    st.markdown("##### What we assume")
+    st.markdown(
+        "- **Rule dates.** Rates and limits are for FY 2025-26 under the Income-tax Act, 1961. The Income-tax Act, 2025 "
+        "applies from 1 April 2026 with new section numbers, so the section numbers shown here can change even where the "
+        "rule is the same.\n"
+        "- **Dates can move.** Due dates can be extended by notification. The calendar says which dates are assumed to repeat.\n"
+        "- **Your inputs.** Results are only as good as the numbers you enter. Use your Form 16, AIS and statements.\n"
+        "- **Sales before 1 April 2018** are not covered.")
+    st.markdown("##### Ask a CA when")
+    st.markdown(
+        "- You received a notice under Section 143(2), 148 or any scrutiny or reassessment notice\n"
+        "- You are an NRI, own a business, or hold foreign assets beyond a simple RSU plan\n"
+        "- Your result looks very different from last year, and you don't know why\n"
+        "- The amount at stake is large enough that a mistake would hurt")
+    st.markdown("##### Accessibility")
+    st.markdown(
+        "We scanned every page with axe-core against WCAG 2.1 AA. Our own markup has no violations. The only finding "
+        "is in the list markup Streamlit generates for the sidebar menu, which we can't change. Text colours are "
+        "tested for 4.5:1 contrast, controls show a focus outline, and animation is switched off if your device asks "
+        "for reduced motion. Charts have no text description yet: the same numbers are in the tables on each page. "
+        "Hindi and Telugu are AI-written drafts awaiting review by native speakers.")
+    st.markdown("##### How this page stays honest")
+    st.caption("Each result shows its rule and effective date under Why this number. The assistant declines questions "
+               "outside this list and says so. The golden question set includes out-of-scope questions, and the team "
+               "dashboard tracks them with a 100% bar.")
+
 def page_evals():
     page_head("page_evals")
     st.write("A launch review for the assistant: does it clear the bar, where does it fail, and is it safe on the "
@@ -1031,6 +1187,8 @@ if "lang" not in st.session_state and st.query_params.get("lang") in LANGUAGES:
 with st.sidebar:
     st.radio("Language / भाषा", list(LANGUAGES), format_func=LANGUAGES.get, horizontal=True, key="lang")
     if st.session_state.get("lang") == "hi":
+        st.caption(t("Hindi covers the main screens. Explanations from the tax engine stay in English for now."))
+    elif st.session_state.get("lang") == "te":
         st.caption(t("Hindi covers the main screens. Explanations from the tax engine stay in English for now."))
 _sections: dict[str, list] = {}
 for _key, (_group, _title, _icon, _path) in PAGES.items():

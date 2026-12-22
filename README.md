@@ -27,7 +27,7 @@ Built as a portfolio project for a Product Intern role on a tax-filing and mutua
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
-pytest -q                              # 159 tests: tax cases, tools, portfolio tax, every fund-type rule, web/Python parity, markets, compliance, workflow, statements, explanations, pre-filing score, Hindi, redaction, quality
+pytest -q                              # 178 tests: tax cases, tools, portfolio tax, every fund-type rule, web/Python parity, markets, compliance, workflow, statements, CAS PDF, explanations, pre-filing score, calendar, summary, Hindi/Telugu, redaction, quality, contrast
 python -m evals.run_evals              # offline baseline scorecard -> evals/reports/baseline.md
 python -m funnel.generate_data         # simulated season -> funnel/data/
 python -m funnel.analyze               # SQL + A/B readout -> funnel/reports/funnel_report.md
@@ -35,7 +35,7 @@ streamlit run app.py                   # user view: 15 tools + assistant + priva
 ITR_COPILOT_TEAM=1 streamlit run app.py  # team view: adds eval scorecard, funnel, debug details
 ```
 
-Users see sixteen tabs: regime calculator (with Form 16 import and refund), save more tax, capital gains, tax by fund type, MF tax harvesting (with statement upload and a "save before 31 March" figure), trader tax (F&O, intraday), trade charges, stocks/RSUs and dividends, pre-filing check (AIS mismatches plus a readiness score), notice help, which ITR form, deadlines and late fees, SIP planner (with direct vs regular), the assistant, and a privacy and trust page. Users never see code, SQL, A/B results or debug output. Those live in the team view (or open the app with `?team=1`), which also has the AI quality dashboard (launch bar, pass rate by topic, failing questions, simulated ticket counts).
+Users see nineteen tabs: regime calculator (with Form 16 import and refund), save more tax, capital gains, tax by fund type, MF tax harvesting (with CAS PDF or CSV upload and a "save before 31 March" figure), trader tax (F&O, intraday), trade charges, stocks/RSUs and dividends, tax calendar (with .ics reminders), pre-filing check (AIS mismatches plus a readiness score), year-end summary card, notice help, which ITR form, deadlines and late fees, SIP planner (with direct vs regular), the assistant, a privacy and trust page, and a page on what the app does not cover. Users never see code, SQL, A/B results or debug output. Those live in the team view (or open the app with `?team=1`), which also has the AI quality dashboard (launch bar, pass rate by topic, failing questions, simulated ticket counts).
 
 ### Differentiators added in December 2026
 
@@ -47,6 +47,18 @@ Users see sixteen tabs: regime calculator (with Form 16 import and refund), save
 | Hindi | Sidebar toggle, or `?lang=hi` | Main screens only. Engine explanations stay in English. The Hindi was written by an AI model and needs native-speaker review. `itr_copilot/i18n.py` |
 | Privacy and trust | About group | What stays in the app and what leaves it. PAN, Aadhaar, phone and email are removed from assistant questions (`itr_copilot/privacy.py`). No compliance claims. |
 | AI quality dashboard | Team view | Launch bar (90% overall, 100% safety, the team's own assumption), pass rate by topic and check, failing questions. Shows "pending" until a Claude run exists. `itr_copilot/quality.py` |
+
+More in the December 2026 round:
+
+| Feature | Where | Notes |
+|---|---|---|
+| CAS PDF import | MF tax harvesting | Reads the detailed CAMS/KFintech CAS (password-protected files too; the password is used in memory only). Tested on a generated CAS-style PDF, `docs/samples/sample_cas.pdf`, not on a corpus of real statements. `itr_copilot/cas.py` |
+| Tax calendar | Filing group | ITR, belated and revised-return dates, advance tax instalments with amounts, 31 March actions, and an .ics file with alerts. `itr_copilot/taxcalendar.py` |
+| Year-end summary | After filing | One card of income, tax, savings and refund, with a standalone HTML download. `itr_copilot/summary.py` |
+| What this app doesn't cover | About group | Scope, assumptions, when to ask a CA, accessibility status |
+| Telugu (beta) | Sidebar | Navigation, headers and the regime screen. Review sheets for both languages: `docs/translation_review_hi.csv`, `docs/translation_review_te.csv` |
+| Accessibility | All pages | axe-core scan (WCAG 2.1 AA), contrast tests for the palette, focus outlines, reduced motion |
+| PRD for these features | `docs/PRD_trust_and_import_features.md` | Hypotheses, experiment design, sample sizes, guardrails, decision rules (simulated baselines) |
 
 ### Using the Claude assistant
 

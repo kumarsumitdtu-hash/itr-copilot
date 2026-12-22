@@ -64,3 +64,33 @@ def test_tr_falls_back_to_english_and_formats():
     assert tr("Age", "en") == "Age" and tr("Age", "hi") == "उम्र"
     assert tr("saves {amt}", "hi", amt="Rs 5") == "Rs 5 की बचत"
     assert tr("saves {amt}", "en", amt="Rs 5") == "saves Rs 5"
+
+
+def test_telugu_is_a_subset_of_real_app_text_and_covers_navigation():
+    from itr_copilot.i18n import LANGUAGES, TE
+    assert "te" in LANGUAGES
+    for en, te in TE.items():
+        assert en in HI, f"Telugu key not an app string: {en}"
+        assert placeholders(en) == placeholders(te), en
+        assert te.strip() and re.search(r"[\u0C00-\u0C7F]", te) or not any(c.isalpha() for c in te), en
+    src = APP.read_text(encoding="utf-8")
+    pages = re.search(r"PAGES = \{(.*?)\n\}", src, re.S).group(1)
+    for group, title in re.findall(r'\("([^"]+)", "([^"]+)", ":material', pages):
+        assert group in TE and title in TE, (group, title)
+    subs = re.search(r"SUBS = \{(.*?)\n\}", src, re.S).group(1)
+    for sub in re.findall(r'": "([^"]+)"', subs):
+        assert sub in TE, sub
+
+
+def test_untranslated_text_in_telugu_falls_back_to_english_not_hindi():
+    assert tr("Monthly SIP", "te") == "Monthly SIP"
+    assert tr("Age", "te") == "వయసు" and tr("Age", "hi") == "उम्र"
+
+
+def test_review_sheet_has_every_string_and_blank_columns():
+    import csv
+    import io
+    from itr_copilot.i18n import review_sheet
+    rows = list(csv.reader(io.StringIO(review_sheet("hi"))))
+    assert rows[0][2] == "Reviewer's correction" and len(rows) == len(HI) + 1
+    assert all(r[2] == "" for r in rows[1:])
