@@ -1,4 +1,4 @@
-from itr_copilot.summary import to_html, year_end_summary
+from itr_copilot.summary import year_end_summary
 from itr_copilot.tax_engine import TaxProfile, compare_regimes
 
 
@@ -19,11 +19,3 @@ def test_payable_vs_refund_label():
     cmp = compare_regimes(p)
     assert "Refund expected" in dict(year_end_summary(p, cmp, tds=cmp["new"]["total_tax"] + 5_000)["tiles"])
     assert "Still to pay" in dict(year_end_summary(p, cmp, tds=0)["tiles"])
-
-
-def test_html_is_standalone_and_escaped():
-    p = TaxProfile(salary=1_000_000)
-    s = year_end_summary(p, compare_regimes(p), tds=0, fy_label="FY <x>")
-    h = to_html(s)
-    assert h.startswith("<!doctype html>") and "<x>" not in h and "&lt;x&gt;" in h
-    assert "http" not in h.replace("https://", "")  # no external requests

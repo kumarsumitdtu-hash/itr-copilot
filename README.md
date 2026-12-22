@@ -54,7 +54,7 @@ More in the December 2026 round:
 |---|---|---|
 | CAS PDF import | MF tax harvesting | Reads the detailed CAMS/KFintech CAS (password-protected files too; the password is used in memory only). Tested on a generated CAS-style PDF, `docs/samples/sample_cas.pdf`, not on a corpus of real statements. `itr_copilot/cas.py` |
 | Tax calendar | Filing group | ITR, belated and revised-return dates, advance tax instalments with amounts, 31 March actions, and an .ics file with alerts. `itr_copilot/taxcalendar.py` |
-| Year-end summary | After filing | One card of income, tax, savings and refund, with a standalone HTML download. `itr_copilot/summary.py` |
+| Year-end summary | After filing | One card of income, tax, savings and refund,. `itr_copilot/summary.py` |
 | What this app doesn't cover | About group | Scope, assumptions, when to ask a CA, accessibility status |
 | Telugu (beta) | Sidebar | Navigation, headers and the regime screen. Review sheets for both languages: `docs/translation_review_hi.csv`, `docs/translation_review_te.csv` |
 | Accessibility | All pages | axe-core scan (WCAG 2.1 AA), contrast tests for the palette, focus outlines, reduced motion |

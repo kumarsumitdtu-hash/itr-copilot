@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from html import escape
-
 from .tax_engine import TaxProfile
 from .tools import tax_due_or_refund
 
@@ -39,19 +37,3 @@ def year_end_summary(p: TaxProfile, cmp: dict, tds: float, advance_paid: float =
         tiles.append(("Possible saving from harvesting", _inr(harvest_saving)))
     lines = [f"My tax year, {fy_label} (estimate from ITR Copilot)"] + [f"{a}: {b}" for a, b in tiles]
     return {"fy": fy_label, "regime": reg, "tiles": tiles, "due": due, "text": "\n".join(lines)}
-
-
-def to_html(s: dict) -> str:
-    """A standalone HTML page with inline styles, safe to download and open anywhere."""
-    cells = "".join(f'<div class="t"><span>{escape(a)}</span><b>{escape(b)}</b></div>' for a, b in s["tiles"])
-    return ("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><title>My tax year</title>"
-            "<style>body{font-family:system-ui,sans-serif;background:#f0fdfa;margin:0;padding:24px;color:#0f172a}"
-            ".c{max-width:640px;margin:auto;background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:24px}"
-            "h1{margin:0 0 4px;font-size:1.4rem}p{margin:0 0 16px;color:#475569;font-size:.9rem}"
-            ".g{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}"
-            ".t{border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}"
-            ".t span{color:#475569;font-size:.78rem}.t b{font-size:1.1rem}"
-            ".f{margin-top:16px;color:#475569;font-size:.78rem}</style>"
-            f"<div class=\"c\"><h1>My tax year, {escape(s['fy'])}</h1><p>Estimate from ITR Copilot. Not tax advice.</p>"
-            f"<div class=\"g\">{cells}</div><div class=\"f\">Rules for {escape(s['fy'])}. Check with a CA for notices, "
-            "NRI status or business income.</div></div></html>")

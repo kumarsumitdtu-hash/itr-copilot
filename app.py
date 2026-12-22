@@ -36,7 +36,7 @@ from itr_copilot.tools import (capital_gains, itr_form_finder, late_filing_check
 from itr_copilot.i18n import LANGUAGES, tr
 from itr_copilot import pdfreport as pr
 from itr_copilot.privacy import redact
-from itr_copilot.summary import to_html as summary_html, year_end_summary
+from itr_copilot.summary import year_end_summary
 from itr_copilot.taxcalendar import build_calendar, next_up, to_ics
 from itr_copilot.quality import load_report, summarise_eval, ticket_stats
 
@@ -1061,11 +1061,7 @@ def page_summary():
             '<div class="f16-note">An estimate from your inputs, not tax advice.</div></div>')
     if harvest is None:
         st.caption("Run the MF tax harvesting page to add your possible year-end saving to this card.")
-    c1, c2 = st.columns(2)
-    c1.download_button("Download the card (HTML)", summary_html(s), "my-tax-year.html", "text/html",
-                       icon=":material/download:")
-    with c2:
-        pdf_button(pr.summary_pdf(s), "my-tax-year.pdf", "pdf_summary")
+    pdf_button(pr.summary_pdf(s), "my-tax-year.pdf", "pdf_summary")
     st.caption("Or copy the text:")
     st.code(s["text"], language=None)
     st.caption("The card contains your income and tax. Think before sharing it. Nothing is uploaded by this app.")
