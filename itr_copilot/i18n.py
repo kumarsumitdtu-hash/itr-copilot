@@ -182,6 +182,7 @@ HI: dict[str, str] = {
         "कर में, यदि आप 31 मार्च {year} से पहले कदम उठाएं। आज से यह {days} दिन दूर है। यह ऊपर दिए लॉट पर 4% उपकर सहित अनुमान है।",
     # --- sidebar and footer
     "Language": "भाषा",
+    "Download PDF": "PDF डाउनलोड करें", "The PDF is in English.": "PDF अंग्रेज़ी में है।",
     "Hindi covers the main screens. Explanations from the tax engine stay in English for now.":
         "हिन्दी मुख्य स्क्रीन पर उपलब्ध है। कर इंजन की व्याख्याएं फ़िलहाल अंग्रेज़ी में रहेंगी।",
     "An estimate to guide you, not tax advice. Rules for FY 2025-26 (AY 2026-27). Check with a CA for notices, NRI status or business income.":
@@ -238,6 +239,7 @@ TE: dict[str, str] = {
     "Refund or tax to pay": "రీఫండ్ లేదా చెల్లించాల్సిన పన్ను",
     "Your TDS matches your tax exactly.": "మీ TDS మీ పన్నుకు సరిగ్గా సరిపోతుంది.",
     "Language": "భాష",
+    "Download PDF": "PDF డౌన్‌లోడ్ చేయండి", "The PDF is in English.": "PDF ఇంగ్లీష్‌లో ఉంటుంది.",
     "Hindi covers the main screens. Explanations from the tax engine stay in English for now.":
         "ఈ భాష ప్రధాన మెనూ మరియు పన్ను విధానం స్క్రీన్‌ను కవర్ చేస్తుంది. మిగిలినవి ప్రస్తుతానికి ఇంగ్లీష్‌లో ఉంటాయి.",
 }

@@ -34,6 +34,7 @@ from itr_copilot.tools import (capital_gains, itr_form_finder, late_filing_check
                                tax_saving_plan)
 
 from itr_copilot.i18n import LANGUAGES, tr
+from itr_copilot import pdfreport as pr
 from itr_copilot.privacy import redact
 from itr_copilot.summary import to_html as summary_html, year_end_summary
 from itr_copilot.taxcalendar import build_calendar, next_up, to_ics
@@ -234,6 +235,12 @@ def why_panel(expl: dict, label: str = "Why this number?") -> None:
         st.html(why_html(expl))
 
 
+def pdf_button(data: bytes, filename: str, key: str) -> None:
+    """A 'Download PDF' button for the result above it."""
+    st.download_button(t("Download PDF"), data, filename, "application/pdf", icon=":material/picture_as_pdf:", key=key,
+                       help=t("The PDF is in English."))
+
+
 def page_head(key: str) -> None:
     group, title, _, _ = PAGES[key]
     tint, fg = GROUP_COLORS[group]
@@ -353,6 +360,7 @@ def page_calc():
     if due["advance_tax_needed"]:
         st.caption(t("For next year, tax after TDS is over Rs 10,000, so advance tax applies: ") + ", ".join(
             f"{s['cumulative_pct']}% ({inr(s['cumulative_amount'])}) by {s['by']}" for s in due["advance_tax_schedule"]))
+    pdf_button(pr.regime_pdf(p, cmp, due, explain_regime(p, cmp)), "regime-comparison.pdf", "pdf_regime")
     if TEAM:
         with st.expander("Raw engine output"):
             st.json(cmp)
@@ -416,6 +424,12 @@ def page_cg():
             st.info(t("You can still book {amt} of long-term equity gains tax-free this year (tax-gain harvesting).",
                       amt=inr(cg["exemption_left_after"])))
         why_panel(explain_cg(cg, kind, bdate, sdate, bval, sval, other), t("Why this number?"))
+        pdf_button(pr.gains_pdf("Capital gains tax", [
+            ("What you sold", "Equity mutual fund or shares" if kind == "equity" else "Debt mutual fund (bought after Mar 2023)"),
+            ("Bought on", f"{bdate:%d %b %Y}"), ("Sold on", f"{sdate:%d %b %Y}"), ("Amount invested", inr(bval)),
+            ("Amount received", inr(sval)), ("LTCG already booked this year", inr(other))],
+            [("Gain", inr(cg["gain"])), ("Type", cg["type"]), ("Tax (incl. 4% cess)", inr(cg["tax_with_cess"]))],
+            explain_cg(cg, kind, bdate, sdate, bval, sval, other), [cg["rule"] + "."]), "capital-gains.pdf", "pdf_cg")
     except ValueError as e:
         st.error(str(e).capitalize() + ".")
 
@@ -473,8 +487,14 @@ def page_fund():
                 uc.donut({"Exempt or tax-free": gain - r["taxable_gain"], "Taxable gain": r["taxable_gain"]},
                          [uc.MINT, uc.INDIGO], "Your gain", inr(gain))
             st.caption("Tax before surcharge. Slab-rate gains add to your other income.")
-            why_panel(explain_fund_tax(kind, fb, fs, fcost, fsale, r, sgb_mode=sgb_mode, slab_rate_pct=fslab,
-                                       fmv_31jan2018=fmv, ltcg_exemption_left=fex))
+            fexpl = explain_fund_tax(kind, fb, fs, fcost, fsale, r, sgb_mode=sgb_mode, slab_rate_pct=fslab,
+                                     fmv_31jan2018=fmv, ltcg_exemption_left=fex)
+            why_panel(fexpl)
+            pdf_button(pr.gains_pdf("Tax on a sale, by fund type", [
+                ("What you sold", ASSETS[kind]), ("Bought on", f"{fb:%d %b %Y}"), ("Sold on", f"{fs:%d %b %Y}"),
+                ("Amount invested", inr(fcost)), ("Amount received", inr(fsale))],
+                [("Held", f"{r['months_held']} months"), ("Type and rate", label), ("Taxable gain", inr(r["taxable_gain"])),
+                 ("Tax incl. cess", inr(r["tax_with_cess"]))], fexpl, [r["note"]]), "fund-type-tax.pdf", "pdf_fund")
         except ValueError as e:
             st.error(str(e).capitalize() + ".")
 
@@ -622,6 +642,7 @@ def page_harvest():
                                     "Sale value": inr(g["value"])} for g in plan.gain_harvest]))
         for n in plan.notes:
             st.caption(n)
+        pdf_button(pr.harvest_pdf(lots, navs, plan, max(saving, 0), days, fy_end), "harvesting-plan.pdf", "pdf_harvest")
     except (ValueError, KeyError) as e:
         st.error(f"Check the lots: {e}")
 
@@ -787,6 +808,7 @@ def page_ais():
     else:
         st.success("Nothing to fix on these inputs. Review the return once more, then file and e-verify.")
     st.caption(res["ais"]["note"] + " " + res["note"])
+    pdf_button(pr.prefiling_pdf(res), "pre-filing-check.pdf", "pdf_prefile")
 
 def page_notice():
     page_head("page_notice")
@@ -826,6 +848,10 @@ def page_itr():
     if st.session_state.get("lang") == "hi":
         st.caption(t("Reason (in English)"))
     st.caption(t("Due date for AY 2026-27: {date}.", date=f"{date.fromisoformat(res['due_date']):%d %B %Y}"))
+    pdf_button(pr.itr_pdf(res, [("Total income", inr(inc)), ("House properties", str(houses)), ("Capital gains", cg_opts[cgans]),
+                                ("Business or freelance income", biz_opts[biz]), ("Resident in India", "Yes" if resident else "No"),
+                                ("Foreign assets or income", "Yes" if foreign else "No"),
+                                ("Company director or unlisted shares", "Yes" if director else "No")]), "itr-form.pdf", "pdf_itr")
 
 def page_late():
     page_head("page_late")
@@ -1013,6 +1039,7 @@ def page_calendar():
             st.html(f'<ul class="cal">{_rows(past)}</ul>')
     st.download_button("Add upcoming dates to my calendar (.ics)", to_ics(evs), "tax-calendar.ics", "text/calendar",
                        icon=":material/event_available:")
+    pdf_button(pr.calendar_pdf(evs), "tax-calendar.pdf", "pdf_cal")
     st.caption("The file works with Google Calendar, Apple Calendar and Outlook, with alerts 7 days and 1 day before. "
                "This app sends no reminders itself. The government can extend a due date by notification, so check "
                "the income tax portal before relying on a date.")
@@ -1038,7 +1065,8 @@ def page_summary():
     c1.download_button("Download the card (HTML)", summary_html(s), "my-tax-year.html", "text/html",
                        icon=":material/download:")
     with c2:
-        st.caption("Or copy the text:")
+        pdf_button(pr.summary_pdf(s), "my-tax-year.pdf", "pdf_summary")
+    st.caption("Or copy the text:")
     st.code(s["text"], language=None)
     st.caption("The card contains your income and tax. Think before sharing it. Nothing is uploaded by this app.")
 
