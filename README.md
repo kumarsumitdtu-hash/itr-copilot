@@ -35,7 +35,7 @@ streamlit run app.py                   # user view: 15 tools + assistant + priva
 ITR_COPILOT_TEAM=1 streamlit run app.py  # team view: adds eval scorecard, funnel, debug details
 ```
 
-Users see nineteen tabs: regime calculator (with Form 16 import and refund), save more tax, capital gains, tax by fund type, MF tax harvesting (with CAS PDF or CSV upload and a "save before 31 March" figure), trader tax (F&O, intraday), trade charges, stocks/RSUs and dividends, tax calendar (with .ics reminders), pre-filing check (AIS mismatches plus a readiness score), year-end summary card, notice help, which ITR form, deadlines and late fees, SIP planner (with direct vs regular), the assistant, a privacy and trust page, and a page on what the app does not cover. Users never see code, SQL, A/B results or debug output. Those live in the team view (or open the app with `?team=1`), which also has the AI quality dashboard (launch bar, pass rate by topic, failing questions, simulated ticket counts).
+Users see eighteen tabs: regime calculator (with Form 16 import and refund), save more tax, capital gains, tax by fund type, MF tax harvesting (with CAS PDF or CSV upload and a "save before 31 March" figure), trader tax (F&O, intraday), trade charges, stocks/RSUs and dividends, tax calendar (with .ics reminders), pre-filing check (AIS mismatches plus a readiness score), year-end summary card, notice help, which ITR form, deadlines and late fees, SIP planner (with direct vs regular), the assistant, and a privacy and trust page. Users never see code, SQL, A/B results or debug output. Those live in the team view (or open the app with `?team=1`), which also has the AI quality dashboard (launch bar, pass rate by topic, failing questions, simulated ticket counts).
 
 ### Differentiators added in December 2026
 
@@ -55,7 +55,6 @@ More in the December 2026 round:
 | CAS PDF import | MF tax harvesting | Reads the detailed CAMS/KFintech CAS (password-protected files too; the password is used in memory only). Tested on a generated CAS-style PDF, `docs/samples/sample_cas.pdf`, not on a corpus of real statements. `itr_copilot/cas.py` |
 | Tax calendar | Filing group | ITR, belated and revised-return dates, advance tax instalments with amounts, 31 March actions, and an .ics file with alerts. `itr_copilot/taxcalendar.py` |
 | Year-end summary | After filing | One card of income, tax, savings and refund,. `itr_copilot/summary.py` |
-| What this app doesn't cover | About group | Scope, assumptions, when to ask a CA, accessibility status |
 | Telugu (beta) | Sidebar | Navigation, headers and the regime screen. Review sheets for both languages: `docs/translation_review_hi.csv`, `docs/translation_review_te.csv` |
 | Accessibility | All pages | axe-core scan (WCAG 2.1 AA), contrast tests for the palette, focus outlines, reduced motion |
 | PRD for these features | `docs/PRD_trust_and_import_features.md` | Hypotheses, experiment design, sample sizes, guardrails, decision rules (simulated baselines) |

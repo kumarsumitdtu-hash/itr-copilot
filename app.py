@@ -64,7 +64,6 @@ PAGES = {
     "page_notice": ("After filing", "Notice help", ":material/mail:", "notices"),
     "page_chat": ("Ask", "Ask a tax question", ":material/chat:", "ask"),
     "page_privacy": ("About", "Privacy and trust", ":material/lock:", "privacy"),
-    "page_limits": ("About", "What this app doesn't cover", ":material/info:", "limits"),
     "page_evals": ("Team only", "AI quality dashboard", ":material/rule:", "evals"),
     "page_funnel": ("Team only", "Funnel dashboard", ":material/filter_alt:", "funnel"),
 }
@@ -210,7 +209,6 @@ SUBS = {
     "page_notice": "What your notice means and what to do next.",
     "page_chat": "Plain-English answers, with the rules they rely on.",
     "page_privacy": "What happens to what you type, in plain words.",
-    "page_limits": "Where the numbers stop, so you know when to ask a CA.",
     "page_calendar": "Every date that matters this year, with the amount due.",
     "page_summary": "Your tax year on one card you can save or share.",
     "page_evals": "Does the assistant clear the launch bar, and where does it fail.",
@@ -1065,54 +1063,6 @@ def page_summary():
     st.caption("Or copy the text:")
     st.code(s["text"], language=None)
     st.caption("The card contains your income and tax. Think before sharing it. Nothing is uploaded by this app.")
-
-def page_limits():
-    page_head("page_limits")
-    st.write("A tax tool is only useful if you know where it stops. Here is what this app covers, what it assumes, "
-             "and when to ask a CA.")
-    c1, c2 = st.columns(2)
-    with c1:
-        st.markdown("##### Covered")
-        st.markdown(
-            "- Resident individuals, old and new regime, FY 2025-26 (AY 2026-27)\n"
-            "- Salary, interest, rent as other income, equity and mutual fund gains, F&O and intraday for traders\n"
-            "- Capital gains by fund type, holding period and sale date, with grandfathering and set-off\n"
-            "- Standard deduction, 80C, 80D, 80CCD, home loan interest, HRA, Section 87A rebate, cess\n"
-            "- AIS comparison, notice explanations, ITR form choice, late fee and interest")
-    with c2:
-        st.markdown("##### Not covered")
-        st.markdown(
-            "- NRIs and non-residents, HUFs, firms and companies\n"
-            "- Business income other than the trader summary: presumptive taxation, depreciation, audit\n"
-            "- Surcharge marginal relief, alternative minimum tax, foreign tax credit, relief under Section 89\n"
-            "- Property sales, gifts, crypto and other digital assets, ESOP perquisite on the grant\n"
-            "- Losses carried forward from earlier years, and unused basic exemption against capital gains\n"
-            "- Exit loads, stamp duty and brokerage in the harvesting plan")
-    st.markdown("##### What we assume")
-    st.markdown(
-        "- **Rule dates.** Rates and limits are for FY 2025-26 under the Income-tax Act, 1961. The Income-tax Act, 2025 "
-        "applies from 1 April 2026 with new section numbers, so the section numbers shown here can change even where the "
-        "rule is the same.\n"
-        "- **Dates can move.** Due dates can be extended by notification. The calendar says which dates are assumed to repeat.\n"
-        "- **Your inputs.** Results are only as good as the numbers you enter. Use your Form 16, AIS and statements.\n"
-        "- **Sales before 1 April 2018** are not covered.")
-    st.markdown("##### Ask a CA when")
-    st.markdown(
-        "- You received a notice under Section 143(2), 148 or any scrutiny or reassessment notice\n"
-        "- You are an NRI, own a business, or hold foreign assets beyond a simple RSU plan\n"
-        "- Your result looks very different from last year, and you don't know why\n"
-        "- The amount at stake is large enough that a mistake would hurt")
-    st.markdown("##### Accessibility")
-    st.markdown(
-        "We scanned every page with axe-core against WCAG 2.1 AA. Our own markup has no violations. The only finding "
-        "is in the list markup Streamlit generates for the sidebar menu, which we can't change. Text colours are "
-        "tested for 4.5:1 contrast, controls show a focus outline, and animation is switched off if your device asks "
-        "for reduced motion. Charts have no text description yet: the same numbers are in the tables on each page. "
-        "Hindi and Telugu are AI-written drafts awaiting review by native speakers.")
-    st.markdown("##### How this page stays honest")
-    st.caption("Each result shows its rule and effective date under Why this number. The assistant declines questions "
-               "outside this list and says so. The golden question set includes out-of-scope questions, and the team "
-               "dashboard tracks them with a 100% bar.")
 
 def page_evals():
     page_head("page_evals")
