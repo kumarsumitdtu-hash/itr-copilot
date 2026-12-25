@@ -100,9 +100,9 @@ footer{border-top:1px solid var(--line)}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}.row{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 4.5em}}
 @media(prefers-reduced-motion:no-preference){.bar i,.row .t i{transition:width .3s}}
 </style>
-<link rel="stylesheet" href="interactive.css?v=4">
+<link rel="stylesheet" href="interactive.css?v=5">
 <script>{let t;try{t=localStorage.getItem('itr-theme')}catch{}document.documentElement.dataset.theme=t==='dark'?'dark':'light'}</script>
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=(h=>h?window.ITR_I18N?ITR_I18N.en(h):h.textContent:'')(c.closest('table').rows[0].cells[i])}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <aside class="side">
@@ -662,6 +662,7 @@ function cgCalc(){
  if(!r.long&&r.ltFrom&&rec>inv){const w=assetTax(asset,b,r.ltFrom,{cost:inv,sale:rec,slab,ex,fmv}),days=Math.round((Date.UTC(r.ltFrom.y,r.ltFrom.m-1,r.ltFrom.d)-Date.UTC(s.y,s.m-1,s.d))/864e5);if(!w.err&&w.cess<r.cess)m.push('Holding '+days+' more days (to '+fmtD(r.ltFrom)+') would make it long-term, with tax of '+inr(w.cess)+' instead of '+inr(r.cess)+'.')}
  $('cgV').textContent=m.join(' ');
 }
+const picked=id=>{const o=$(id).selectedOptions[0];return window.ITR_I18N?ITR_I18N.en(o):o.text};
 function itrCalc(){
  const inc=num('iInc'),h=$('iHouse').selectedIndex,cg=$('iCg').value,biz=$('iBiz').value,res=$('iRes').value==='1',fo=$('iFor').value==='1',dir=$('iDir').value==='1';
  const why=[];if(!res)why.push('you are non-resident');if(inc>5e6)why.push('income is above Rs 50 lakh');if(h>1)why.push('you own more than one house');if(cg==='other')why.push('you have short-term gains or LTCG above Rs 1.25 lakh');if(fo)why.push('you have foreign assets or income');if(dir)why.push('you are a director or hold unlisted shares');
@@ -674,9 +675,9 @@ function itrCalc(){
  const ok='fine for ITR-1',X=[
   ['Income '+inr(inc),inc>5e6?'above Rs 50 lakh, so not ITR-1 or ITR-4':'up to Rs 50 lakh, '+ok],
   ['Houses: '+$('iHouse').value,h>1?'more than one house rules out ITR-1 and ITR-4':h===1?'one house is '+ok:'no house property'],
-  ['Capital gains: '+$('iCg').selectedOptions[0].text,cg==='other'?'needs Schedule CG, so ITR-2 or ITR-3':cg==='small'?'LTCG up to Rs 1.25 lakh under 112A is allowed in ITR-1 and ITR-4 from AY 2025-26':'nothing to report'],
-  ['Business income: '+$('iBiz').selectedOptions[0].text,biz==='reg'?'regular books need ITR-3, due 31 August 2026 (31 October with an audit)':biz==='pres'?'presumptive income goes in ITR-4 if everything else is simple, due 31 August 2026':'no business schedule needed'],
-  ['Residency: '+$('iRes').selectedOptions[0].text,res?ok:'non-residents cannot use ITR-1 or ITR-4'],
+  ['Capital gains: '+picked('iCg'),cg==='other'?'needs Schedule CG, so ITR-2 or ITR-3':cg==='small'?'LTCG up to Rs 1.25 lakh under 112A is allowed in ITR-1 and ITR-4 from AY 2025-26':'nothing to report'],
+  ['Business income: '+picked('iBiz'),biz==='reg'?'regular books need ITR-3, due 31 August 2026 (31 October with an audit)':biz==='pres'?'presumptive income goes in ITR-4 if everything else is simple, due 31 August 2026':'no business schedule needed'],
+  ['Residency: '+picked('iRes'),res?ok:'non-residents cannot use ITR-1 or ITR-4'],
   ['Foreign assets or income: '+(fo?'yes':'no'),fo?'Schedule FA and FSI are only in ITR-2 and ITR-3':ok],
   ['Director or unlisted shares: '+(dir?'yes':'no'),dir?'directors and holders of unlisted shares must use ITR-2 or ITR-3':ok]];
  $('itrX').innerHTML=X.map(([a,b])=>'<li><b>'+esc(a)+'</b>: '+esc(b)+'</li>').join('');$('itrD').textContent='Due date for AY 2026-27: '+(biz==='none'?'31 July 2026':'31 August 2026')+'. Belated returns are allowed until 31 December 2026.';
@@ -837,7 +838,7 @@ function chCalc(){
 function bbCalc(){
  const d=pd($('bbD').value),b=pd($('bbB').value)||{y:2000,m:1,d:1},q=num('bbQ'),p=num('bbP'),c=num('bbC'),pr=q*p;if(!d){$('bbOut').textContent='';return}
  let h;const k=dkey(d);
- if(k>=20260401){const r=assetTax('equity_share',b,d,{cost:c,sale:pr});h='From 1 April 2026 a buyback is a capital gain for you. Gain '+inr(pr-c)+', '+(r.type.startsWith('Long')?'long-term':'short-term')+', tax <b>'+inr(r.cess)+'</b> incl. cess'+(r.exempt?' after using '+inr(r.exempt)+' of your Rs 1.25 lakh exemption':'')+'.'}
+ if(k>=20260401){const r=assetTax('equity_share',b,d,{cost:c,sale:pr});if(r.err){$('bbOut').textContent=r.err;return}h='From 1 April 2026 a buyback is a capital gain for you. Gain '+inr(pr-c)+', '+(r.type.startsWith('Long')?'long-term':'short-term')+', tax <b>'+inr(r.cess)+'</b> incl. cess'+(r.exempt?' after using '+inr(r.exempt)+' of your Rs 1.25 lakh exemption':'')+'.'}
  else if(k>=20241001){const t=pr*.3*1.04;h='Between 1 October 2024 and 31 March 2026 the whole '+inr(pr)+' was a deemed dividend taxed at your slab rate (about <b>'+inr(t)+'</b> at 30% incl. cess), and your cost of '+inr(c)+' became a capital loss to set off against other gains.'}
  else h='Before 1 October 2024 the company paid buyback tax, so the proceeds were exempt in your hands.';
  $('bbOut').innerHTML=h;
@@ -945,7 +946,7 @@ function aisCheck(){
  for(const[k,l,sch,fix]of AIS){const a=num('a-'+k),r=num('r-'+k);if(!a&&!r)continue;const gap=k==='tds_credit'?r-a:a-r;if(k==='tds_credit'&&a-r>Math.max(.02*a,1000))tdsMore=a-r;if(gap<=Math.max(.02*a,1000))continue;const high=gap>5e4||k==='securities_sale'||k==='tds_credit';flags.push([high,gap,l,a,r,sch,fix]);if(k!=='tds_credit'&&k!=='securities_sale')unrep+=gap}
  flags.sort((x,y)=>(y[0]-x[0])||(y[1]-x[1]));
  const risk=flags.some(f=>f[0])?'high':flags.length?'medium':'low';
- $('aisV').innerHTML='Notice risk: <b>'+risk+'</b>.'+(flags.length?' Unreported income: '+esc(inr(unrep))+'. If you file as is, expect a Section 143(1)(a) adjustment proposal.':' Your return matches AIS.')+(tdsMore?' AIS shows '+esc(inr(tdsMore))+' more TDS than you claim; check Form 26AS and claim it for a bigger refund.':'');
+ $('aisV').dataset.risk=risk;$('aisV').innerHTML='Notice risk: <b>'+risk+'</b>.'+(flags.length?' Unreported income: '+esc(inr(unrep))+'. If you file as is, expect a Section 143(1)(a) adjustment proposal.':' Your return matches AIS.')+(tdsMore?' AIS shows '+esc(inr(tdsMore))+' more TDS than you claim; check Form 26AS and claim it for a bigger refund.':'');
  $('aisFlags').innerHTML=flags.map(([h,g,l,a,r,sch,fix])=>'<div class="qa"><div class="q">'+esc(l)+(h?' (high)':'')+'</div><div>AIS '+esc(inr(a))+', your return '+esc(inr(r))+'. Fix in '+esc(sch)+'.</div><div class="small">'+esc(fix)+'</div></div>').join('');
 }
 $('aisT').addEventListener('input',aisCheck);
@@ -1022,8 +1023,9 @@ document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',a
 window.ITR={tax,profile,inr};
 }
 </script>
-<script src="interactive.js?v=4" defer></script>
-<script src="visuals.js?v=4" defer></script>
+<script src="interactive.js?v=5" defer></script>
+<script src="visuals.js?v=5" defer></script>
+<script src="i18n.js?v=5" defer></script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>

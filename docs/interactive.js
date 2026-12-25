@@ -2,6 +2,9 @@
    It holds no tax rules. Every tax figure comes from the calculators in index.html, through window.ITR or their own output. */
 (()=>{
 const {tax,profile,inr}=window.ITR;
+/* the English text of an element, whichever language is on screen */
+const en=e=>window.ITR_I18N?window.ITR_I18N.en(e):e.textContent;
+const shown=t=>window.ITR_I18N?window.ITR_I18N.t(t):t;
 const $=id=>document.getElementById(id);
 const make=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
 const button=(text,fn)=>{const b=make('button',{type:'button',textContent:text});b.addEventListener('click',fn);return b};
@@ -59,7 +62,7 @@ function lineChart(host,label,{onPick,tip,ticks,fmtX}){
    for(const s of series)svg.append(svgEl('circle',{cx:X(at),cy:Y(s.at(at)),r:5,fill:s.color,stroke:'var(--bg)','stroke-width':2}));
   }
   tipBox.hidden=hover==null;
-  if(hover!=null){tipBox.replaceChildren(...tip(hover).map(t=>make('div',{textContent:t})));const tw=tipBox.offsetWidth,px=X(hover);tipBox.style.left=clamp(px+(px>w/2?-tw-14:14),0,w-tw)+'px'}
+  if(hover!=null){tipBox.replaceChildren(...tip(hover).map(t=>make('div',{textContent:shown(t)})));const tw=tipBox.offsetWidth,px=X(hover);tipBox.style.left=clamp(px+(px>w/2?-tw-14:14),0,w-tw)+'px'}
  }
  const pos=e=>data.snap(g.inv(e.clientX-svg.getBoundingClientRect().left));
  svg.addEventListener('pointerdown',e=>{if(!g||e.button)return;dragging=true;svg.setPointerCapture(e.pointerId);data.held=true;hover=pos(e);onPick?.(hover);draw()});
@@ -124,7 +127,7 @@ function sipView(){
 /* ---------- Pin a scenario ---------- */
 const pinBox=make('div',{className:'pin',id:'pin',hidden:true});let pinned=null;
 const best=p=>{const o=tax(p,'old').total,n=tax(p,'new').total;return n<=o?['new',n]:['old',o]};
-const nameOf=id=>$(id).parentNode.firstChild.textContent.replace(/\s*\(.*\)/,'').trim();
+const nameOf=id=>en($(id).parentNode.firstChild).replace(/\s*\(.*\)/,'').trim();
 const pinBtn=button('Pin this result to compare',()=>{pinned=profile();refresh()});pinBtn.id='pinBtn';
 regimeBox.before(make('div',{className:'acts'},pinBtn),pinBox);
 function pinView(){
@@ -192,7 +195,7 @@ function amounts(t){
 }
 /* Pair each amount with its nearest keyword; crossing a comma or "and" counts as further away */
 function read(q){
- const t=q.toLowerCase().replace(/[’]/g,"'"),am=amounts(t),kw=[],got={},pairs=[];
+ const t=(window.ITR_I18N?window.ITR_I18N.toEnglish(q):q).toLowerCase().replace(/[’]/g,"'"),am=amounts(t),kw=[],got={},pairs=[];
  for(const[f,re]of FIELD)for(const m of t.matchAll(re))if(!kw.some(k=>m.index<k.end&&m.index+m[0].length>k.i))kw.push({f,i:m.index,end:m.index+m[0].length});
  am.forEach((a,x)=>kw.forEach((k,y)=>{const gap=a.end<=k.i?t.slice(a.end,k.i):k.end<=a.i?t.slice(k.end,a.i):'';pairs.push([gap.length+(/[,;.?]| and | with | plus /.test(gap)?25:0),x,y])}));
  pairs.sort((a,b)=>a[0]-b[0]);const ax=new Set,ky=new Set;
@@ -203,8 +206,8 @@ function read(q){
 }
 const yearly=a=>Math.round(a.monthly?a.v*12:a.v);
 const NAMES={salary:'Salary',home:'Home-loan interest',d80:'80D',nps:'NPS',c80:'80C',hra:'HRA exemption',tds:'TDS',par:'80D for parents',other:'Interest and other income',ltcg:'Long-term equity gains',stcg:'Short-term equity gains'};
-const textOf=id=>$(id).innerText.replace(/\s+/g,' ').trim();
-const tilesOf=id=>[...$(id).children].map(d=>d.children[0].textContent+': '+d.children[1].textContent).join('. ');
+const textOf=id=>en($(id)).replace(/\s+/g,' ').trim();
+const tilesOf=id=>[...$(id).children].map(d=>en(d.children[0])+': '+en(d.children[1])).join('. ');
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const nice=d=>d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
 
@@ -263,7 +266,7 @@ const opens=(tool,text)=>()=>({tool,say:()=>text});
 const ROUTES=[
  [/(hide|conceal|not (?:report|show|declare)|show less|under[- ]?report|without (?:reporting|declaring)|fake|black money|avoid (?:reporting|declaring)|evade)/,()=>({say:()=>"I can't help hide or under-report income. I can show legal ways to pay less: compare the two regimes, or see which deductions you haven't used."})],
  [/which (?:stock|share|fund|mutual fund|crypto)s? (?:should|to|will|is)|(?:should i (?:buy|sell)|stock tip|best (?:stock|fund|mutual fund|share))/,()=>({say:()=>"I don't recommend stocks or funds. I can show the tax on an investment, or how a SIP could grow at a return you choose."})],
- [/notice|143\s*\(|139\s*\(9|\b148a?\b|142\s*\(1|intimation|defective/,r=>({tool:'notice',set:{nPick:'',nText:r.q},say:()=>{const o=$('nOut').children;return o.length>1?[o[0].textContent+': '+o[1].textContent,[...o].slice(2).map(e=>e.textContent).join(' ')]:textOf('nOut')}})],
+ [/notice|143\s*\(|139\s*\(9|\b148a?\b|142\s*\(1|intimation|defective/,r=>({tool:'notice',set:{nPick:'',nText:r.q},say:()=>{const o=$('nOut').children;return o.length>1?[en(o[0])+': '+en(o[1]),[...o].slice(2).map(en).join(' ')]:textOf('nOut')}})],
  [/which (?:itr|form|return)|itr[- ]?(?:form|[1-7])|what form/,itrReply],
  [/missed|belated|late fee|late filing|deadline|due date|after july|234f|file late|filing late/,lateReply],
  [/direct (?:vs|or|and) regular|\bsips?\b/,sipReply],
@@ -303,7 +306,7 @@ function ask(q){
 form.addEventListener('submit',e=>{e.preventDefault();ask(askIn.value)});
 const EX=['I make 1.5 lakh a month. Which regime?','I sold mutual funds bought in 2023 for a 2 lakh gain','10,000 a month SIP for 15 years','I freelance on 44ADA, which ITR form?','I missed the deadline, what now?'];
 const label=make('label',{htmlFor:'askBox',className:'ask-label',textContent:'Ask a tax question'});
-document.querySelector('.intro').append(make('div',{className:'ask',id:'ask'},label,form,make('div',{className:'presets'},...EX.map(q=>button(q,()=>{askIn.value=q;ask(q)}))),askOut,
+document.querySelector('.intro').append(make('div',{className:'ask',id:'ask'},label,form,make('div',{className:'presets'},...EX.map(q=>button(q,e=>{askIn.value=e.currentTarget.textContent;ask(askIn.value)}))),askOut,
  make('p',{className:'small',style:'margin:10px 0 0',textContent:'Simple rules in your browser read the question and the calculators below do the maths. No AI is used here, and your question stays on this page.'})));
 
 /* ---------- Keep everything in step with the calculators ---------- */
