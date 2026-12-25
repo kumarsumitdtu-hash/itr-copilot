@@ -1,0 +1,52 @@
+/* Styles for docs/interactive.js. Colours come from the tokens in index.html. */
+:root{--new:light-dark(#0a8a58,#3ecf8e)}
+.ask{margin:0 0 32px;max-width:760px}
+.ask form{display:flex;gap:8px}
+.ask input{flex:1;min-height:50px}
+.ask form button{min-height:50px;background:var(--mint);border-color:var(--mint);color:#111214;font-weight:600;padding-inline:22px}
+.ask form button:hover{border-color:var(--ink)}
+.ask .presets{margin:10px 0 0}
+.ask .presets button{font-size:13.5px;min-height:40px;padding:6px 12px;color:var(--mute);text-align:left}
+.ask .presets button:hover{color:var(--ink)}
+.ask-label{display:block;font-size:15px;font-weight:600;color:var(--ink);margin-bottom:8px}
+.ask-out{margin-top:16px;padding:18px 20px;background:var(--tint);border-radius:10px}
+.ask-out:empty{display:none}
+.ask-out p{margin:0 0 10px}
+.ask-out .lead{font-size:17px}
+.ask-read{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;padding:0;list-style:none;font-size:13px}
+.ask-read li{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 9px}
+.ask-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.slide{display:flex;align-items:center;gap:8px;height:24px}
+.slide output{font-size:12.5px;min-width:3.6em;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+input[type=range]{appearance:none;flex:1;min-height:24px;height:24px;padding:0;border:0;background:none;cursor:pointer;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--ink) var(--p,0%),var(--line) var(--p,0%))}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(--line)}
+input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:var(--ink)}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:18px;height:18px;margin-top:-7px;border-radius:50%;background:var(--bg);border:2px solid var(--ink)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--bg);border:2px solid var(--ink)}
+.chart{margin-top:28px;padding-top:20px;border-top:1px solid var(--line)}
+.chart h3{margin-bottom:2px}
+.plot{position:relative;margin-top:12px}
+.plot svg{display:block;width:100%;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.plot.drag svg{cursor:ew-resize}
+.tip{position:absolute;top:0;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 11px;font-size:13px;line-height:1.5;white-space:nowrap;z-index:2;font-variant-numeric:tabular-nums}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--mute);margin-top:6px}
+.key span::before{content:"";display:inline-block;width:16px;height:3px;border-radius:2px;background:var(--c);vertical-align:middle;margin-right:7px}
+.chart>p{margin:10px 0 0}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:24px}
+.pin{margin-top:16px;padding:16px 18px;background:var(--tint);border-radius:10px;font-size:15px}
+.pin p{margin:0 0 6px}
+.livebar{display:none}
+@media(max-width:860px){
+ .tabs{flex-wrap:nowrap;overflow-x:auto;margin-inline:calc(-1*max(5vw,16px));padding-inline:max(5vw,16px);scrollbar-width:none}
+ .tabs::-webkit-scrollbar{display:none}
+ .tabs button{flex:none;min-height:44px}
+ .livebar.on{display:flex;justify-content:space-between;gap:12px;position:fixed;inset:auto 0 0;z-index:6;background:var(--bg);border-top:1px solid var(--line);padding:10px max(5vw,16px) calc(10px + env(safe-area-inset-bottom));font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+ .livebar b{display:block;font-size:17px;color:var(--ink);font-weight:600}
+ .livebar .best b{background:linear-gradient(transparent 58%,var(--mint) 58%);display:inline-block}
+}
+@media(max-width:860px) and (prefers-color-scheme:dark){:root:not([data-theme=light]) .livebar .best b{background:none;color:var(--mint)}}
+@media(max-width:480px){.ask form{flex-direction:column}.ask input{flex:none}}
+@media(prefers-reduced-motion:no-preference){.ask-out:not(:empty){animation:rise .2s ease-out}@keyframes rise{from{opacity:0;transform:translateY(4px)}}}
+.livebar span{display:block}
+.fields:has(.slide)>label:not(:has(.slide)){padding-bottom:30px}
