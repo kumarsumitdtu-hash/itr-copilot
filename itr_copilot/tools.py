@@ -13,12 +13,11 @@ All rules are FY 2025-26 / AY 2026-27. See README "Limitations".
 
 from __future__ import annotations
 
-import math
 from dataclasses import asdict
 from datetime import date
 
-from .tax_engine import (CAP_80C, CAP_80CCD_1B, LTCG_112A_EXEMPTION, LTCG_112A_RATE, STCG_111A_RATE,
-                         TaxProfile, compare_regimes, compute_tax)
+from .markets import asset_gain_tax, classify
+from .tax_engine import CAP_80C, CAP_80CCD_1B, NEW_REGIME_SLABS, TaxProfile, compare_regimes, compute_tax
 
 # --------------------------------------------------------------------------- #
 # Refund / payable and advance tax
@@ -89,47 +88,46 @@ def tax_saving_plan(p: TaxProfile) -> dict:
 # Capital gains on one sale
 # --------------------------------------------------------------------------- #
 
-def _months_between(a: date, b: date) -> float:
-    return (b - a).days / 30.4375
+# The page and the assistant use these short names for the two everyday choices.
+CG_ASSETS = {"equity": "equity_fund", "debt_mf": "debt_fund"}
 
 
 def capital_gains(asset: str, buy_date: date, sell_date: date, buy_value: float, sell_value: float,
-                  other_ltcg_this_year: float = 0, slab_rate_pct: float = 30) -> dict:
-    """asset: 'equity' (listed shares, equity MFs, equity ETFs) or 'debt_mf' (bought on/after 1 Apr 2023).
+                  other_ltcg_this_year: float = 0, slab_rate_pct: float = 30,
+                  fmv_31jan2018: float | None = None) -> dict:
+    """One sale, taxed by the same rules as the "Tax by fund type" page (markets.asset_gain_tax).
 
-    Assumes the sale is in FY 2025-26 (after 23 July 2024 rates) and purchase after 31 Jan 2018
-    (no grandfathering). Tax shown before cess and surcharge are added on the total return.
+    asset: 'equity', 'debt_mf' or any key of markets.ASSETS. Rates and holding periods follow the
+    purchase and sale dates. Tax excludes surcharge, which depends on the whole return.
     """
-    if sell_date < buy_date:
-        raise ValueError("sell date is before buy date")
-    gain = sell_value - buy_value
-    held = _months_between(buy_date, sell_date)
-    out = {"gain": round(gain), "holding_months": round(held, 1)}
-    if asset == "debt_mf":
-        out.update(type="slab", rule="Debt fund units bought on or after 1 Apr 2023 are taxed at your slab rate (Sec 50AA)",
-                   tax=round(max(gain, 0) * slab_rate_pct / 100), exemption_used=0)
-        out["tax_with_cess"] = round(out["tax"] * 1.04)
-        return out
-    long_term = (sell_date - buy_date).days > 365
-    if gain <= 0:
-        out.update(type="LTCL" if long_term else "STCL", tax=0, exemption_used=0, tax_with_cess=0,
-                   rule="A capital loss: it can be set off against gains and carried forward 8 years if you file on time")
-        return out
-    if long_term:
-        exemption_left = max(LTCG_112A_EXEMPTION - other_ltcg_this_year, 0)
-        used = min(exemption_left, gain)
-        tax = (gain - used) * LTCG_112A_RATE
-        out.update(type="LTCG", rule="Held over 12 months: 12.5% on gains above Rs 1.25 lakh a year (Sec 112A)",
-                   tax=round(tax), exemption_used=round(used),
-                   exemption_left_after=round(exemption_left - used))
+    kind = CG_ASSETS.get(asset, asset)
+    exemption = classify(kind, buy_date, sell_date)["exemption"]
+    left = max(exemption - other_ltcg_this_year, 0) if exemption else None
+
+    def tax_on(day: date) -> dict:
+        return asset_gain_tax(kind, buy_date, day, slab_rate_pct=slab_rate_pct, ltcg_exemption_left=left,
+                              cost=buy_value, sale_value=sell_value, fmv_31jan2018=fmv_31jan2018)
+
+    r = tax_on(sell_date)
+    loss = r["type"].lower().endswith("loss")
+    if r["lt_months"] is None:
+        code = "slab"
+    elif loss:
+        code = "LTCL" if r["long_term"] else "STCL"
+    elif r["rate"] == "exempt":
+        code = "exempt"
     else:
-        tax = gain * STCG_111A_RATE
-        days_to_lt = 366 - (sell_date - buy_date).days
-        out.update(type="STCG", rule="Held 12 months or less: 20% (Sec 111A)", tax=round(tax), exemption_used=0,
-                   days_until_long_term=days_to_lt,
-                   tax_if_held_long_term=round(max(gain - max(LTCG_112A_EXEMPTION - other_ltcg_this_year, 0), 0)
-                                               * LTCG_112A_RATE))
-    out["tax_with_cess"] = round(out["tax"] * 1.04)
+        code = "LTCG" if r["long_term"] else "STCG"
+    out = {"gain": r["gain"], "holding_months": r["months_held"], "type": code, "rate": r.get("rate"),
+           "rule": r["note"].rstrip("."), "cost_used": r["cost_used"], "taxable_gain": r["taxable_gain"],
+           "exemption_used": r["exempt"], "tax": r["tax"], "tax_with_cess": r["tax_with_cess"],
+           "needs_2018_value": buy_date < date(2018, 2, 1) and r["long_term"] and bool(exemption)
+           and fmv_31jan2018 is None}
+    if code == "LTCG" and exemption:
+        out["exemption_left_after"] = round(left - r["exempt"])
+    if code == "STCG":
+        later = tax_on(r["long_term_from"])
+        out.update(days_until_long_term=(r["long_term_from"] - sell_date).days, tax_if_held_long_term=later["tax"])
     return out
 
 
@@ -184,31 +182,44 @@ def itr_form_finder(*, resident: bool = True, total_income: float = 0, has_salar
 
 BELATED_DEADLINE = date(2026, 12, 31)
 REVISED_DEADLINE = date(2027, 3, 31)
+# A belated return can't opt for the old regime, so the new regime's exemption decides whether
+# a return (and so a late fee) was due at all.
+LATE_FEE_EXEMPTION = NEW_REGIME_SLABS[0][0]
+REVISED_FEE_NOTE = ("Revising after 31 Dec 2026 costs a Section 234-I fee: Rs 1,000 if total income is up to "
+                    "Rs 5 lakh, otherwise Rs 5,000.")
 
 
-def late_filing_check(filing_date: date, total_income: float, unpaid_tax: float = 0,
+def late_filing_check(filing_date: date, total_income: float | None, unpaid_tax: float = 0,
                       has_business_income: bool = False) -> dict:
     """AY 2026-27. Due date 31 Jul 2026 (31 Aug for non-audit business income);
-    belated return until 31 Dec 2026; after that, only an updated return (ITR-U)."""
+    belated return until 31 Dec 2026; after that, only an updated return (ITR-U).
+
+    total_income None means "not known": the fee is then None and the note gives both amounts.
+    """
     due = date(2026, 8, 31) if has_business_income else date(2026, 7, 31)
     out = {"due_date": due.isoformat(), "belated_deadline": BELATED_DEADLINE.isoformat()}
     if filing_date <= due:
         out.update(status="on_time", late_fee_234f=0, interest_234a=0,
-                   note="On time. You can still revise the return until 31 Mar 2027.")
+                   note="On time. You can still revise the return until 31 Mar 2027. " + REVISED_FEE_NOTE)
         return out
     if filing_date > BELATED_DEADLINE:
         out.update(status="itr_u_only", late_fee_234f=None, interest_234a=None,
                    note="The belated deadline has passed. You can file an updated return (ITR-U) within 48 months, "
                         "paying 25% to 70% extra tax depending on how late it is. Refunds can't be claimed in ITR-U.")
         return out
-    fee = 1_000 if total_income <= 500_000 else 5_000
-    if total_income <= 250_000:
-        fee = 0  # no fee if income is below the basic exemption limit
+    note = ("As a belated return, most losses (other than house property) can't be carried forward, and you can't "
+            "choose the old regime.")
+    if total_income is None:
+        fee = None
+        note = ("The fee depends on total income: Rs 1,000 up to Rs 5 lakh, Rs 5,000 above it, and nil up to the "
+                "Rs 4 lakh basic exemption. ") + note
+    elif total_income <= LATE_FEE_EXEMPTION:
+        fee = 0
+    else:
+        fee = 1_000 if total_income <= 500_000 else 5_000
     # 1% per month or part of a month after the due date (due dates fall on a month end)
     months = max((filing_date.year - due.year) * 12 + filing_date.month - due.month, 1)
     interest = round(unpaid_tax * 0.01 * months)
-    days_left = (BELATED_DEADLINE - filing_date).days
     out.update(status="belated", late_fee_234f=fee, interest_234a=interest, months_late=months,
-               days_left_to_file_belated=days_left,
-               note="As a belated return, most losses (other than house property) can't be carried forward.")
+               days_left_to_file_belated=(BELATED_DEADLINE - filing_date).days, note=note)
     return out

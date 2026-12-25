@@ -50,7 +50,7 @@ def test_real_baseline_report_summarises_consistently():
     assert s["passed"] == sum(r["passed"] for r in data["rows"])
     assert sum(c["n"] for c in s["categories"]) == 54
     assert len(s["failures"]) == 54 - s["passed"]
-    assert s["gate"]["status"] == "fail"           # the offline baseline is not meant to clear the launch bar
+    assert s["gate"]["status"] == "regression"     # tuned on these questions, so never shown as clearing the bar
 
 
 def test_ticket_stats(tmp_path):

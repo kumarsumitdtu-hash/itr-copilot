@@ -10,9 +10,9 @@ Scope (deliberately limited, see README "Limitations"):
   deductions, Section 87A rebate (with new-regime marginal relief), surcharge,
   4% health & education cess.
 - Equity capital gains at special rates (111A STCG 20%, 112A LTCG 12.5% above
-  Rs 1.25 lakh).
-Not covered: marginal relief on surcharge, unused basic exemption set-off
-against capital gains, business income, losses, AMT, non-residents.
+  Rs 1.25 lakh), after any basic exemption the slab income leaves unused.
+- Marginal relief where surcharge starts (Rs 50 lakh, 1 crore, 2 crore, 5 crore).
+Not covered: business income, losses, AMT, non-residents.
 """
 
 from __future__ import annotations
@@ -99,8 +99,10 @@ class TaxResult:
     slab_tax: float = 0.0
     rebate_87a: float = 0.0
     marginal_relief: float = 0.0
+    basic_exemption_against_gains: float = 0.0  # unused basic exemption set against 111A/112A gains
     capital_gains_tax: float = 0.0
-    surcharge: float = 0.0
+    surcharge: float = 0.0               # after marginal relief
+    surcharge_relief: float = 0.0        # marginal relief already taken off the surcharge
     cess: float = 0.0
     total_tax: float = 0.0
     effective_rate: float = 0.0
@@ -122,16 +124,73 @@ def slab_tax(income: float, slabs) -> float:
     return tax
 
 
-def _surcharge_rate(total_income: float, regime: str) -> float:
-    if total_income > 50_000_000:
+def _surcharge_rate(total_income: float, slab_income: float, regime: str) -> float:
+    """The 25% and 37% rates look only at income other than 111A/112A gains."""
+    if slab_income > 50_000_000:
         return 0.25 if regime == "new" else 0.37
-    if total_income > 20_000_000:
+    if slab_income > 20_000_000:
         return 0.25
     if total_income > 10_000_000:
         return 0.15
     if total_income > 5_000_000:
         return 0.10
     return 0.0
+
+
+def _tax_parts(slab_income: float, stcg: float, ltcg: float, regime: str, age: int) -> dict:
+    """Tax and surcharge before cess, and before marginal relief on the surcharge."""
+    slabs = NEW_REGIME_SLABS if regime == "new" else old_regime_slabs(age)
+    taxable = slab_income + stcg + ltcg
+    s_tax = slab_tax(slab_income, slabs)
+
+    # A resident's unused basic exemption reduces 111A/112A gains (provisos to those sections).
+    # It goes against short-term gains first because they are taxed at the higher rate.
+    unused = max(slabs[0][0] - slab_income, 0)
+    from_st = min(unused, stcg)
+    from_lt = min(unused - from_st, ltcg)
+    st_tax = (stcg - from_st) * STCG_111A_RATE
+    lt_tax = max(ltcg - from_lt - LTCG_112A_EXEMPTION, 0) * LTCG_112A_RATE
+
+    # Section 87A. New regime: slab tax only. Old regime: also 111A tax, never 112A tax.
+    limit, max_rebate = REBATE_87A[regime]
+    rebate = rebate_st = 0.0
+    if taxable <= limit:
+        rebate = min(s_tax, max_rebate)
+        if regime == "old":
+            rebate_st = min(max_rebate - rebate, st_tax)
+
+    # New-regime marginal relief just above Rs 12 lakh: slab tax cannot exceed the total income
+    # above Rs 12 lakh. Gains count towards that income, but tax on them gets no relief.
+    s_after = s_tax - rebate
+    relief = max(s_after - (taxable - limit), 0) if regime == "new" and taxable > limit else 0.0
+    s_after -= relief
+    cg_tax = st_tax - rebate_st + lt_tax
+
+    rate = _surcharge_rate(taxable, slab_income, regime)
+    return {"slab_tax": s_tax, "rebate": rebate + rebate_st, "relief": relief, "slab_after": s_after,
+            "exemption_on_gains": from_st + from_lt, "cg_tax": cg_tax,
+            "surcharge": s_after * rate + cg_tax * min(rate, 0.15)}
+
+
+def _surcharge_relief(slab_income: float, stcg: float, ltcg: float, regime: str, age: int, parts: dict) -> float:
+    """Marginal relief: crossing a surcharge threshold can't cost more than the income above it.
+
+    Tax at the threshold is worked out by taking the excess off slab income first, then
+    long-term, then short-term gains.
+    """
+    due = parts["slab_after"] + parts["cg_tax"] + parts["surcharge"]
+    cap = due
+    total = slab_income + stcg + ltcg
+    for threshold, measured in ((5_000_000, total), (10_000_000, total),
+                                (20_000_000, slab_income), (50_000_000, slab_income)):
+        excess = measured - threshold
+        if excess <= 0:
+            continue
+        from_slab = min(excess, slab_income)
+        from_lt = min(excess - from_slab, ltcg)
+        at = _tax_parts(slab_income - from_slab, stcg - (excess - from_slab - from_lt), ltcg - from_lt, regime, age)
+        cap = min(cap, at["slab_after"] + at["cg_tax"] + at["surcharge"] + excess)
+    return min(due - cap, parts["surcharge"])
 
 
 def _deductions(p: TaxProfile, regime: str) -> dict:
@@ -170,29 +229,12 @@ def compute_tax(p: TaxProfile, regime: str) -> TaxResult:
 
     slab_income = max(normal_income - total_ded, 0)
     taxable = slab_income + p.stcg_111a + p.ltcg_112a
-    slabs = NEW_REGIME_SLABS if regime == "new" else old_regime_slabs(p.age)
-    s_tax = slab_tax(slab_income, slabs)
-
-    # Section 87A: rebate only against slab-rate tax, not 111A/112A tax.
-    limit, max_rebate = REBATE_87A[regime]
-    rebate = min(s_tax, max_rebate) if taxable <= limit else 0.0
-    s_tax_after = s_tax - rebate
-
-    # New-regime marginal relief just above Rs 12 lakh: tax on slab income
-    # cannot exceed the income above Rs 12 lakh.
-    relief = 0.0
-    if regime == "new" and taxable > limit and p.stcg_111a == 0 and p.ltcg_112a == 0:
-        excess = taxable - limit
-        if s_tax_after > excess:
-            relief = s_tax_after - excess
-            s_tax_after = excess
-
-    cg_tax = p.stcg_111a * STCG_111A_RATE + max(p.ltcg_112a - LTCG_112A_EXEMPTION, 0) * LTCG_112A_RATE
-
-    rate = _surcharge_rate(taxable, regime)
-    surcharge = s_tax_after * rate + cg_tax * min(rate, 0.15)
-    cess = (s_tax_after + cg_tax + surcharge) * CESS_RATE
-    total = s_tax_after + cg_tax + surcharge + cess
+    t = _tax_parts(slab_income, p.stcg_111a, p.ltcg_112a, regime, p.age)
+    s_relief = _surcharge_relief(slab_income, p.stcg_111a, p.ltcg_112a, regime, p.age, t)
+    surcharge = t["surcharge"] - s_relief
+    before_cess = t["slab_after"] + t["cg_tax"] + surcharge
+    cess = before_cess * CESS_RATE
+    total = before_cess + cess
     total = round(total / 10) * 10  # Section 288B: round to nearest Rs 10
 
     return TaxResult(
@@ -202,11 +244,13 @@ def compute_tax(p: TaxProfile, regime: str) -> TaxResult:
         total_deductions=round(total_ded + (p.hra_exemption if regime == "old" else 0)),
         taxable_income=round(taxable),
         slab_income=round(slab_income),
-        slab_tax=round(s_tax),
-        rebate_87a=round(rebate),
-        marginal_relief=round(relief),
-        capital_gains_tax=round(cg_tax),
+        slab_tax=round(t["slab_tax"]),
+        rebate_87a=round(t["rebate"]),
+        marginal_relief=round(t["relief"]),
+        basic_exemption_against_gains=round(t["exemption_on_gains"]),
+        capital_gains_tax=round(t["cg_tax"]),
         surcharge=round(surcharge),
+        surcharge_relief=round(s_relief),
         cess=round(cess),
         total_tax=total,
         effective_rate=round(total / gross * 100, 2) if gross else 0.0,

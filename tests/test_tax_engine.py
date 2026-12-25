@@ -2,7 +2,8 @@
 
 import pytest
 
-from itr_copilot.assistant import inr, parse_amounts
+from itr_copilot.assistant import inr
+from itr_copilot.question import find_money
 from itr_copilot.investments import elss_tax_saving, sip_future_value
 from itr_copilot.tax_engine import TaxProfile, compare_regimes, compute_tax, hra_exemption
 
@@ -66,8 +67,10 @@ def test_ltcg_exemption_and_no_rebate_on_capital_gains():
 
 
 def test_stcg_rate():
-    # STCG 1L at 20% = 20,000; total income 1L, slab tax 0; cess 800 -> 20,800
-    assert tax("new", stcg_111a=100_000) == 20_800
+    # Salary above the exemption, so STCG 1L is taxed in full at 20%: 20,000 + 4% cess
+    assert tax("new", salary=1_000_000, stcg_111a=100_000) - tax("new", salary=1_000_000) == 20_800
+    # With no other income the unused basic exemption covers it
+    assert tax("new", stcg_111a=100_000) == 0
 
 
 def test_surcharge_above_50_lakh():
@@ -107,7 +110,7 @@ def test_elss_saving_old_regime_30_percent_bracket():
     ("1 crore", 10_000_000), ("50k", 50_000),
 ])
 def test_parse_amounts(text, expected):
-    assert parse_amounts(text)[0] == expected
+    assert find_money(text)[0].value == expected
 
 
 def test_inr_format():

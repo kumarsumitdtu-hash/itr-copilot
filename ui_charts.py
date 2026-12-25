@@ -217,7 +217,7 @@ def holding_flow(months_held: int, lt_months: int | None, result: str, slab_alwa
 def deadline_flow(status: str) -> None:
     """Where the user is on the AY 2026-27 filing timeline."""
     stage = {"on_time": "a", "belated": "b", "itr_u_only": "c"}.get(status, "a")
-    nodes = [_node("a", "On time\nby 31 Jul / 31 Oct 2026", stage == "a"),
+    nodes = [_node("a", "On time\nby 31 Jul / 31 Aug 2026", stage == "a"),
              _node("b", "Belated return\nby 31 Dec 2026\nRs 1,000 to 5,000 fee", stage == "b", tone=AMBER),
              _node("c", "Updated return (ITR-U)\nup to 4 years\nextra 25-70% tax", stage == "c", tone=ROSE)]
     flow(nodes, ["a -> b;", "b -> c;"])
@@ -233,8 +233,9 @@ def notice_flow(urgency: str) -> None:
     flow(nodes, ["n -> v;", "v -> c;", "c -> r;", "r -> e;"])
 
 
-def assistant_flow() -> None:
-    nodes = [_node("q", "Your question"), _node("x", "Claude reads it\n(no maths)", True, tone=INDIGO),
+def assistant_flow(mode: str) -> None:
+    reader = "Claude reads it\n(no maths)" if mode == "claude" else "Keyword rules\nread it (no AI)"
+    nodes = [_node("q", "Your question"), _node("x", reader, True, tone=INDIGO),
              _node("c", "Tax engine\ncomputes", True), _node("k", "Rule notes\n(38, dated)"),
              _node("a", "Answer with\nsources", True, tone=INDIGO)]
     flow(nodes, ["q -> x;", "x -> c;", "x -> k;", "c -> a;", "k -> a;"])

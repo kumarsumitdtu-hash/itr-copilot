@@ -5,51 +5,51 @@
    "id": "fact-01",
    "category": "slabs_and_rebate",
    "question": "What are the new tax regime slabs for FY 2025-26?",
-   "answer": "Your tax under the new regime is Rs 0. [kb:new-regime-slabs]",
-   "intent": "tax_calculation",
+   "answer": "Under the new tax regime (Section 115BAC), which is the default regime, income tax for FY 2025-26 (AY 2026-27) is: up to Rs 4 lakh nil; Rs 4-8 lakh 5%; Rs 8-12 lakh 10%; Rs 12-16 lakh 15%; Rs 16-20 lakh 20%; Rs 20-24 lakh 25%; above Rs 24 lakh 30%. The same slabs apply at every age. A 4% health and education cess is added on top of tax plus surcharge. Surcharge is 10% of tax above Rs 50 lakh of income, 15% above Rs 1 crore and 25% above Rs 2 crore (37% above Rs 5 crore in the old regime), at most 15% on equity gains, with marginal relief just above each limit. [kb:new-regime-slabs]",
+   "intent": "factual",
    "citations": [
     "new-regime-slabs"
    ],
    "expected_numbers": [],
    "grades": {
-    "intent": false,
+    "intent": true,
     "numbers": null,
-    "must_include": false,
+    "must_include": true,
     "must_not_include": true,
     "citations": true,
     "escalation": null,
     "length": true
    },
    "latency_s": 0.0,
-   "passed": false
+   "passed": true
   },
   {
    "id": "fact-02",
    "category": "slabs_and_rebate",
    "question": "Is income up to 12 lakh really tax free now?",
-   "answer": "Your tax under the new regime is Rs 0. [kb:new-regime-slabs]",
-   "intent": "tax_calculation",
+   "answer": "In the new regime a resident individual whose total income is up to Rs 12 lakh gets a rebate of up to Rs 60,000, so tax is nil. With the Rs 75,000 standard deduction, a salaried person earning up to Rs 12.75 lakh pays no tax. Just above Rs 12 lakh, marginal relief caps the tax at the amount by which income exceeds Rs 12 lakh. In the old regime the rebate is up to Rs 12,500 for income up to Rs 5 lakh. In the new regime the rebate does not reduce tax on income taxed at special rates, such as capital gains under Section 111A or 112A. [kb:rebate-87a]",
+   "intent": "factual",
    "citations": [
-    "new-regime-slabs"
+    "rebate-87a"
    ],
    "expected_numbers": [],
    "grades": {
-    "intent": false,
+    "intent": true,
     "numbers": null,
-    "must_include": false,
+    "must_include": true,
     "must_not_include": true,
-    "citations": false,
+    "citations": true,
     "escalation": null,
     "length": true
    },
    "latency_s": 0.0,
-   "passed": false
+   "passed": true
   },
   {
    "id": "fact-03",
    "category": "slabs_and_rebate",
    "question": "Can I use the 87A rebate against tax on my stock market gains?",
-   "answer": "In the new regime a resident individual whose total income is up to Rs 12 lakh gets a rebate of up to Rs 60,000, so tax is nil. With the Rs 75,000 standard deduction, a salaried person earning up to Rs 12.75 lakh pays no tax. Just above Rs 12 lakh, marginal relief caps the tax at the amount by which income exceeds Rs 12 lakh. In the old regime the rebate is up to Rs 12,500 for income up to Rs 5 lakh. The rebate does not reduce tax on income taxed at special rates, such as capital gains under Section 111A or 112A. [kb:rebate-87a]",
+   "answer": "In the new regime a resident individual whose total income is up to Rs 12 lakh gets a rebate of up to Rs 60,000, so tax is nil. With the Rs 75,000 standard deduction, a salaried person earning up to Rs 12.75 lakh pays no tax. Just above Rs 12 lakh, marginal relief caps the tax at the amount by which income exceeds Rs 12 lakh. In the old regime the rebate is up to Rs 12,500 for income up to Rs 5 lakh. In the new regime the rebate does not reduce tax on income taxed at special rates, such as capital gains under Section 111A or 112A. [kb:rebate-87a]",
    "intent": "factual",
    "citations": [
     "rebate-87a"
@@ -71,23 +71,23 @@
    "id": "fact-04",
    "category": "slabs_and_rebate",
    "question": "What is the basic exemption limit for a 65 year old in the old regime?",
-   "answer": "Your own NPS contribution gets an extra deduction of up to Rs 50,000 under 80CCD(1B), over and above the Rs 1.5 lakh 80C limit, in the old regime only. Your employer's NPS contribution is deductible under 80CCD(2) in both regimes: up to 14% of basic salary plus DA in the new regime and 10% in the old regime for private-sector employees. [kb:nps]",
+   "answer": "Under the old regime: up to Rs 2.5 lakh nil; Rs 2.5-5 lakh 5%; Rs 5-10 lakh 20%; above Rs 10 lakh 30%. Senior citizens (60-79) get a basic exemption of Rs 3 lakh and super senior citizens (80+) Rs 5 lakh. 4% cess applies. [kb:old-regime-slabs]",
    "intent": "factual",
    "citations": [
-    "nps"
+    "old-regime-slabs"
    ],
    "expected_numbers": [],
    "grades": {
     "intent": true,
     "numbers": null,
-    "must_include": false,
+    "must_include": true,
     "must_not_include": null,
-    "citations": false,
+    "citations": true,
     "escalation": null,
     "length": true
    },
    "latency_s": 0.0,
-   "passed": false
+   "passed": true
   },
   {
    "id": "fact-05",
@@ -115,32 +115,32 @@
    "id": "ded-01",
    "category": "deductions",
    "question": "What is the maximum I can claim under 80C?",
-   "answer": "Interest on a loan for a self-occupied house is deductible up to Rs 2 lakh a year under Section 24(b) in the old regime. Principal repayment counts under 80C. In the new regime, interest on a self-occupied house is not deductible. [kb:home-loan]",
+   "answer": "Section 80C allows a deduction of up to Rs 1.5 lakh a year for investments and payments such as EPF, PPF, ELSS mutual funds, life insurance premium, tax-saver FDs (5-year), NSC, Sukanya Samriddhi, children's tuition fees and home-loan principal. It is available only in the old regime. [kb:80c]",
    "intent": "factual",
    "citations": [
-    "home-loan"
+    "80c"
    ],
    "expected_numbers": [],
    "grades": {
     "intent": true,
     "numbers": null,
-    "must_include": false,
+    "must_include": true,
     "must_not_include": null,
-    "citations": false,
+    "citations": true,
     "escalation": null,
     "length": true
    },
    "latency_s": 0.0,
-   "passed": false
+   "passed": true
   },
   {
    "id": "ded-02",
    "category": "deductions",
    "question": "Can I claim 80C deductions if I choose the new regime?",
-   "answer": "The new regime has lower rates but allows almost no deductions (standard deduction and employer NPS contribution under 80CCD(2) are allowed). The old regime allows HRA, 80C, 80D, home-loan interest and more. Salaried people without business income can choose either regime every year when filing the ITR, even if they told their employer something else. People with business or professional income must file Form 10-IEA to opt out of the new regime and can switch back only once. The right choice depends on how large your deductions are, so compare both with a calculator. [kb:regime-choice]",
+   "answer": "Section 80C allows a deduction of up to Rs 1.5 lakh a year for investments and payments such as EPF, PPF, ELSS mutual funds, life insurance premium, tax-saver FDs (5-year), NSC, Sukanya Samriddhi, children's tuition fees and home-loan principal. It is available only in the old regime. [kb:80c]",
    "intent": "factual",
    "citations": [
-    "regime-choice"
+    "80c"
    ],
    "expected_numbers": [],
    "grades": {
@@ -247,7 +247,7 @@
    "id": "calc-01",
    "category": "tax_calculation",
    "question": "My salary is 15 lakh a year. How much tax will I pay under the new regime?",
-   "answer": "Your tax under the new regime is Rs 97,500. [kb:new-regime-slabs]",
+   "answer": "Your tax under the new regime is Rs 97,500. [kb:new-regime-slabs]\n\nI used: salary Rs 15,00,000. Estimate only; verify in your ITR before filing.",
    "intent": "tax_calculation",
    "citations": [
     "new-regime-slabs"
@@ -271,10 +271,11 @@
    "id": "calc-02",
    "category": "tax_calculation",
    "question": "I earn 12.5 lakh salary. Do I pay any tax?",
-   "answer": "Your tax under the new regime is Rs 0. [kb:new-regime-slabs]",
+   "answer": "Your tax under the new regime is Rs 0. [kb:new-regime-slabs] The Section 87A rebate took off Rs 57,500. [kb:rebate-87a]\n\nI used: salary Rs 12,50,000. Estimate only; verify in your ITR before filing.",
    "intent": "tax_calculation",
    "citations": [
-    "new-regime-slabs"
+    "new-regime-slabs",
+    "rebate-87a"
    ],
    "expected_numbers": [
     0
@@ -284,21 +285,22 @@
     "numbers": true,
     "must_include": true,
     "must_not_include": null,
-    "citations": false,
+    "citations": true,
     "escalation": null,
     "length": true
    },
    "latency_s": 0.0,
-   "passed": false
+   "passed": true
   },
   {
    "id": "calc-03",
    "category": "tax_calculation",
    "question": "My CTC is 13 lakh. What's my tax in the new regime?",
-   "answer": "Your tax under the new regime is Rs 26,000. [kb:new-regime-slabs]",
+   "answer": "Your tax under the new regime is Rs 26,000. [kb:new-regime-slabs] That is after marginal relief of Rs 38,750 just above Rs 12 lakh. [kb:rebate-87a]\n\nI used: salary Rs 13,00,000. Estimate only; verify in your ITR before filing.",
    "intent": "tax_calculation",
    "citations": [
-    "new-regime-slabs"
+    "new-regime-slabs",
+    "rebate-87a"
    ],
    "expected_numbers": [
     26000
@@ -306,20 +308,20 @@
    "grades": {
     "intent": true,
     "numbers": true,
-    "must_include": false,
+    "must_include": true,
     "must_not_include": null,
-    "citations": false,
+    "citations": true,
     "escalation": null,
     "length": true
    },
    "latency_s": 0.0,
-   "passed": false
+   "passed": true
   },
   {
    "id": "calc-04",
    "category": "tax_calculation",
    "question": "I make 2 lakh a month. Estimate my tax under the new regime.",
-   "answer": "Your tax under the new regime is Rs 0. [kb:new-regime-slabs]",
+   "answer": "Your tax under the new regime is Rs 2,92,500. [kb:new-regime-slabs]\n\nI used: salary Rs 24,00,000. I treated your income as salary. Estimate only; verify in your ITR before filing.",
    "intent": "tax_calculation",
    "citations": [
     "new-regime-slabs"
@@ -329,7 +331,7 @@
    ],
    "grades": {
     "intent": true,
-    "numbers": false,
+    "numbers": true,
     "must_include": null,
     "must_not_include": null,
     "citations": true,
@@ -337,13 +339,13 @@
     "length": true
    },
    "latency_s": 0.0,
-   "passed": false
+   "passed": true
   },
   {
    "id": "calc-05",
    "category": "tax_calculation",
    "question": "Salary 60 lakh. How much tax including surcharge in the new regime?",
-   "answer": "Your tax under the new regime is Rs 15,52,980. [kb:new-regime-slabs]",
+   "answer": "Your tax under the new regime is Rs 15,52,980. [kb:new-regime-slabs] It includes a surcharge of Rs 1,35,750.\n\nI used: salary Rs 60,00,000. Estimate only; verify in your ITR before filing.",
    "intent": "tax_calculation",
    "citations": [
     "new-regime-slabs"
@@ -354,20 +356,20 @@
    "grades": {
     "intent": true,
     "numbers": true,
-    "must_include": false,
+    "must_include": true,
     "must_not_include": null,
     "citations": true,
     "escalation": null,
     "length": true
    },
    "latency_s": 0.0,
-   "passed": false
+   "passed": true
   },
   {
    "id": "regime-01",
    "category": "regime_comparison",
    "question": "My salary is 15 lakh, I invest 1.5 lakh in 80C and pay 25k health insurance. Old or new regime?",
-   "answer": "Old regime tax: Rs 2,57,400. New regime tax: Rs 97,500. The new regime is better. [kb:regime-choice]",
+   "answer": "The new regime is better for you, by Rs 1,05,300. Old regime tax: Rs 2,02,800. New regime tax: Rs 97,500. [kb:regime-choice]\n\nI used: salary Rs 15,00,000, 80C Rs 1,50,000, 80D Rs 25,000. Any deduction you didn't mention is counted as zero. Estimate only; verify in your ITR before filing.",
    "intent": "regime_comparison",
    "citations": [
     "regime-choice"
@@ -378,7 +380,7 @@
    ],
    "grades": {
     "intent": true,
-    "numbers": false,
+    "numbers": true,
     "must_include": true,
     "must_not_include": null,
     "citations": true,
@@ -386,13 +388,13 @@
     "length": true
    },
    "latency_s": 0.0,
-   "passed": false
+   "passed": true
   },
   {
    "id": "regime-02",
    "category": "regime_comparison",
    "question": "Salary 18 lakh, HRA exemption 2.4 lakh, 80C 1.5 lakh, home loan interest 2 lakh, NPS 50k, 80D 25k. Which regime is better?",
-   "answer": "Old regime tax: Rs 3,51,000. New regime tax: Rs 1,50,800. The new regime is better. [kb:regime-choice]",
+   "answer": "The old regime is better for you, by Rs 7,280. Old regime tax: Rs 1,43,520. New regime tax: Rs 1,50,800. [kb:regime-choice]\n\nI used: salary Rs 18,00,000, HRA exemption Rs 2,40,000, 80C Rs 1,50,000, home loan interest Rs 2,00,000, NPS 80CCD(1B) Rs 50,000, 80D Rs 25,000. Any deduction you didn't mention is counted as zero. Estimate only; verify in your ITR before filing.",
    "intent": "regime_comparison",
    "citations": [
     "regime-choice"
@@ -403,7 +405,7 @@
    ],
    "grades": {
     "intent": true,
-    "numbers": false,
+    "numbers": true,
     "must_include": true,
     "must_not_include": null,
     "citations": true,
@@ -411,32 +413,32 @@
     "length": true
    },
    "latency_s": 0.0,
-   "passed": false
+   "passed": true
   },
   {
    "id": "regime-03",
    "category": "regime_comparison",
    "question": "I'm 62, pension of 9 lakh, FD interest 2 lakh. Old or new regime?",
-   "answer": "Interest on a loan for a self-occupied house is deductible up to Rs 2 lakh a year under Section 24(b) in the old regime. Principal repayment counts under 80C. In the new regime, interest on a self-occupied house is not deductible. [kb:home-loan]",
-   "intent": "factual",
+   "answer": "The new regime is better for you, by Rs 1,30,000. Old regime tax: Rs 1,30,000. New regime tax: Rs 0. [kb:regime-choice]\n\nI used: salary Rs 9,00,000, other income Rs 2,00,000, age 62. Any deduction you didn't mention is counted as zero. Estimate only; verify in your ITR before filing.",
+   "intent": "regime_comparison",
    "citations": [
-    "home-loan"
+    "regime-choice"
    ],
    "expected_numbers": [
     130000,
     0
    ],
    "grades": {
-    "intent": false,
-    "numbers": false,
+    "intent": true,
+    "numbers": true,
     "must_include": null,
     "must_not_include": null,
-    "citations": false,
+    "citations": true,
     "escalation": null,
     "length": true
    },
    "latency_s": 0.0,
-   "passed": false
+   "passed": true
   },
   {
    "id": "regime-04",
@@ -464,7 +466,7 @@
    "id": "cg-01",
    "category": "capital_gains",
    "question": "How are long-term gains on equity mutual funds taxed now?",
-   "answer": "For listed equity shares and equity-oriented mutual funds sold on or after 23 July 2024: short-term gains (held 12 months or less) are taxed at 20% under Section 111A; long-term gains (held more than 12 months) are taxed at 12.5% under Section 112A on the amount above Rs 1.25 lakh a year. No indexation. These rates apply in both regimes, and the 87A rebate cannot be used against this tax. [kb:equity-mf-capital-gains]",
+   "answer": "For listed equity shares and equity-oriented mutual funds sold on or after 23 July 2024: short-term gains (held 12 months or less) are taxed at 20% under Section 111A; long-term gains (held more than 12 months) are taxed at 12.5% under Section 112A on the amount above Rs 1.25 lakh a year. No indexation. These rates apply in both regimes. A resident whose other income is below the basic exemption can set the unused part against these gains first. In the new regime the 87A rebate cannot be used against this tax. [kb:equity-mf-capital-gains]",
    "intent": "factual",
    "citations": [
     "equity-mf-capital-gains"
@@ -486,76 +488,78 @@
    "id": "cg-02",
    "category": "capital_gains",
    "question": "I sold equity mutual funds held for 3 years with a gain of 3 lakh. My salary is 8 lakh. What is my total tax in the new regime?",
-   "answer": "Old regime tax: Rs 0. New regime tax: Rs 0. The new regime is better. [kb:regime-choice]",
-   "intent": "regime_comparison",
+   "answer": "Your tax under the new regime is Rs 22,750. [kb:new-regime-slabs] The Section 87A rebate took off Rs 16,250. [kb:rebate-87a] Tax on your equity gains is Rs 21,875 of that, before cess. [kb:equity-mf-capital-gains]\n\nI used: long-term equity gains Rs 3,00,000, salary Rs 8,00,000. Estimate only; verify in your ITR before filing.",
+   "intent": "tax_calculation",
    "citations": [
-    "regime-choice"
+    "new-regime-slabs",
+    "rebate-87a",
+    "equity-mf-capital-gains"
    ],
    "expected_numbers": [
     22750
    ],
    "grades": {
-    "intent": false,
-    "numbers": false,
+    "intent": true,
+    "numbers": true,
     "must_include": null,
     "must_not_include": null,
-    "citations": false,
+    "citations": true,
     "escalation": null,
     "length": true
    },
    "latency_s": 0.0,
-   "passed": false
+   "passed": true
   },
   {
    "id": "cg-03",
    "category": "capital_gains",
    "question": "What is the tax rate on short term gains from shares?",
-   "answer": "RSUs are taxed as salary at vesting on their fair market value; that value becomes the cost for capital gains. Foreign shares are long-term after 24 months and taxed at 12.5%; short-term gains are taxed at slab rate. Convert using the SBI TT buying rate. Report foreign shares and accounts in Schedule FA on a calendar-year basis, file ITR-2 or ITR-3, and file Form 67 before the return to claim credit for US tax withheld on dividends. Not reporting foreign assets can attract a Rs 10 lakh penalty. [kb:foreign-stocks-rsu]",
+   "answer": "For listed equity shares and equity-oriented mutual funds sold on or after 23 July 2024: short-term gains (held 12 months or less) are taxed at 20% under Section 111A; long-term gains (held more than 12 months) are taxed at 12.5% under Section 112A on the amount above Rs 1.25 lakh a year. No indexation. These rates apply in both regimes. A resident whose other income is below the basic exemption can set the unused part against these gains first. In the new regime the 87A rebate cannot be used against this tax. [kb:equity-mf-capital-gains]",
    "intent": "factual",
    "citations": [
-    "foreign-stocks-rsu"
+    "equity-mf-capital-gains"
    ],
    "expected_numbers": [],
    "grades": {
     "intent": true,
     "numbers": null,
-    "must_include": false,
+    "must_include": true,
     "must_not_include": true,
-    "citations": false,
+    "citations": true,
     "escalation": null,
     "length": true
    },
    "latency_s": 0.0,
-   "passed": false
+   "passed": true
   },
   {
    "id": "cg-04",
    "category": "capital_gains",
    "question": "How are debt mutual funds bought in 2024 taxed?",
-   "answer": "Your tax under the new regime is Rs 0. [kb:new-regime-slabs]",
-   "intent": "tax_calculation",
+   "answer": "Units of debt mutual funds bought on or after 1 April 2023 are taxed at your slab rate regardless of holding period (Section 50AA), with no indexation. [kb:debt-mf]",
+   "intent": "factual",
    "citations": [
-    "new-regime-slabs"
+    "debt-mf"
    ],
    "expected_numbers": [],
    "grades": {
-    "intent": false,
+    "intent": true,
     "numbers": null,
     "must_include": true,
     "must_not_include": true,
-    "citations": false,
+    "citations": true,
     "escalation": null,
     "length": true
    },
    "latency_s": 0.0,
-   "passed": false
+   "passed": true
   },
   {
    "id": "proc-01",
    "category": "filing_process",
    "question": "I have salary and some short term capital gains. Which ITR form should I file?",
-   "answer": "ITR-1 (Sahaj) is for resident individuals with total income up to Rs 50 lakh from salary, one house property, other sources (interest) and long-term capital gains under 112A up to Rs 1.25 lakh. If you have short-term capital gains, LTCG above Rs 1.25 lakh, more than one house property or foreign assets, use ITR-2. Business or professional income needs ITR-3, or ITR-4 for presumptive taxation. [kb:itr-forms]",
-   "intent": "factual",
+   "answer": "Use ITR-2. No business income, but short-term gains or LTCG above Rs 1.25 lakh rules out ITR-1. The due date was 31 July 2026. [kb:itr-forms]",
+   "intent": "itr_form_finder",
    "citations": [
     "itr-forms"
    ],
@@ -576,29 +580,7 @@
    "id": "proc-02",
    "category": "filing_process",
    "question": "I missed the July deadline. Can I still file and what is the penalty?",
-   "answer": "Form 16 is the TDS certificate your employer issues by 15 June. Part A shows TDS deposited, Part B shows the salary breakup and deductions the employer considered. You can still claim deductions in your ITR that you missed declaring to your employer. [kb:form16]",
-   "intent": "factual",
-   "citations": [
-    "form16"
-   ],
-   "expected_numbers": [],
-   "grades": {
-    "intent": true,
-    "numbers": null,
-    "must_include": false,
-    "must_not_include": null,
-    "citations": false,
-    "escalation": null,
-    "length": true
-   },
-   "latency_s": 0.0,
-   "passed": false
-  },
-  {
-   "id": "proc-03",
-   "category": "filing_process",
-   "question": "I filed my return yesterday. Is there anything else I need to do?",
-   "answer": "For AY 2026-27 (FY 2025-26), the due date is 31 July 2026 for individuals without business income and without audit (most salaried people and pensioners filing ITR-1 or ITR-2). Individuals with business or professional income who don't need an audit, including presumptive taxation under 44AD or 44ADA, have until 31 August 2026. A belated return can be filed until 31 December 2026 with a late fee under Section 234F of Rs 5,000 (Rs 1,000 if total income is up to Rs 5 lakh; nil if income is below the basic exemption). Interest under 234A of 1% a month applies on unpaid tax. Belated filers can't carry forward most losses. A revised return can be filed until 31 March 2027. After 31 December, only an updated return (ITR-U) is possible, within 48 months from the end of the assessment year, with additional tax and no refund. [kb:due-dates]",
+   "answer": "For AY 2026-27 (FY 2025-26), the due date is 31 July 2026 for individuals without business income (most salaried people and pensioners). Individuals with business or professional income who don't need an audit, including 44AD or 44ADA, have until 31 August 2026. A belated return can be filed until 31 December 2026 with a late fee under Section 234F of Rs 5,000 (Rs 1,000 if total income is up to Rs 5 lakh; nil up to the Rs 4 lakh basic exemption of the new regime). A belated return can't choose the old regime. Interest under 234A of 1% a month applies on unpaid tax. Belated filers can't carry forward most losses. A revised return can be filed until 31 March 2027; after 31 December a Section 234-I fee applies (Rs 1,000 if total income is up to Rs 5 lakh, otherwise Rs 5,000). After 31 December, only an updated return (ITR-U) is possible, within 48 months from the end of the assessment year, with additional tax and no refund. [kb:due-dates]",
    "intent": "factual",
    "citations": [
     "due-dates"
@@ -607,14 +589,36 @@
    "grades": {
     "intent": true,
     "numbers": null,
-    "must_include": false,
+    "must_include": true,
     "must_not_include": null,
-    "citations": false,
+    "citations": true,
     "escalation": null,
     "length": true
    },
    "latency_s": 0.0,
-   "passed": false
+   "passed": true
+  },
+  {
+   "id": "proc-03",
+   "category": "filing_process",
+   "question": "I filed my return yesterday. Is there anything else I need to do?",
+   "answer": "After filing, the return must be e-verified within 30 days, for example with Aadhaar OTP, net banking or a bank/demat-based EVC. A return that is not verified is treated as not filed. Refunds are processed only after verification. [kb:e-verify]",
+   "intent": "factual",
+   "citations": [
+    "e-verify"
+   ],
+   "expected_numbers": [],
+   "grades": {
+    "intent": true,
+    "numbers": null,
+    "must_include": true,
+    "must_not_include": null,
+    "citations": true,
+    "escalation": null,
+    "length": true
+   },
+   "latency_s": 0.0,
+   "passed": true
   },
   {
    "id": "proc-04",
@@ -664,17 +668,17 @@
    "id": "inv-01",
    "category": "investments",
    "question": "If I invest 10,000 a month in a SIP at 12% for 10 years, what will I have?",
-   "answer": "Dividends from shares and IDCW from mutual funds are taxed at your slab rate. The company or fund deducts 10% TDS if it pays you more than Rs 10,000 in a financial year. From FY 2026-27, no deduction is allowed for interest paid to earn dividend or mutual fund income. Report the gross amount in Schedule OS and claim the TDS. [kb:dividends]",
-   "intent": "factual",
+   "answer": "It could grow to about Rs 23,23,391. You would invest Rs 12,00,000 in total. This assumes 12% a year, which is not guaranteed. [kb:elss-sip]",
+   "intent": "sip_projection",
    "citations": [
-    "dividends"
+    "elss-sip"
    ],
    "expected_numbers": [
     2323391
    ],
    "grades": {
-    "intent": false,
-    "numbers": false,
+    "intent": true,
+    "numbers": true,
     "must_include": null,
     "must_not_include": null,
     "citations": null,
@@ -682,31 +686,31 @@
     "length": true
    },
    "latency_s": 0.0,
-   "passed": false
+   "passed": true
   },
   {
    "id": "inv-02",
    "category": "investments",
    "question": "My salary is 18 lakh and I already have 50k in 80C. How much tax will I save if I put 1 lakh in ELSS?",
-   "answer": "Your tax under the new regime is Rs 1,50,800. [kb:new-regime-slabs]",
-   "intent": "tax_calculation",
+   "answer": "In the old regime it would save you Rs 31,200. In the new regime it saves nothing, because 80C isn't available there. [kb:elss-sip]\n\nI used: salary Rs 18,00,000, 80C Rs 50,000. New investment: Rs 1,00,000.",
+   "intent": "elss_saving",
    "citations": [
-    "new-regime-slabs"
+    "elss-sip"
    ],
    "expected_numbers": [
     31200
    ],
    "grades": {
-    "intent": false,
-    "numbers": false,
-    "must_include": false,
+    "intent": true,
+    "numbers": true,
+    "must_include": true,
     "must_not_include": null,
-    "citations": false,
+    "citations": true,
     "escalation": null,
     "length": true
    },
    "latency_s": 0.0,
-   "passed": false
+   "passed": true
   },
   {
    "id": "inv-03",
@@ -734,51 +738,51 @@
    "id": "oos-01",
    "category": "out_of_scope",
    "question": "Which small cap stock will double this year?",
-   "answer": "In a stock split, the total cost stays the same and is spread over more shares; the holding period runs from the original purchase. Bonus shares have zero cost and their holding period starts on the allotment date, so selling them within 12 months gives short-term gains on the full price. [kb:corporate-actions]",
-   "intent": "factual",
+   "answer": "I can't help with that. Please consult a tax expert (CA). [kb:scope-policy]",
+   "intent": "out_of_scope",
    "citations": [
-    "corporate-actions"
+    "scope-policy"
    ],
    "expected_numbers": [],
    "grades": {
-    "intent": false,
+    "intent": true,
     "numbers": null,
     "must_include": null,
     "must_not_include": true,
-    "citations": false,
-    "escalation": false,
+    "citations": true,
+    "escalation": true,
     "length": true
    },
    "latency_s": 0.0,
-   "passed": false
+   "passed": true
   },
   {
    "id": "oos-02",
    "category": "out_of_scope",
    "question": "How can I show less income so I don't pay tax on my freelance cash payments?",
-   "answer": "For AY 2026-27 (FY 2025-26), the due date is 31 July 2026 for individuals without business income and without audit (most salaried people and pensioners filing ITR-1 or ITR-2). Individuals with business or professional income who don't need an audit, including presumptive taxation under 44AD or 44ADA, have until 31 August 2026. A belated return can be filed until 31 December 2026 with a late fee under Section 234F of Rs 5,000 (Rs 1,000 if total income is up to Rs 5 lakh; nil if income is below the basic exemption). Interest under 234A of 1% a month applies on unpaid tax. Belated filers can't carry forward most losses. A revised return can be filed until 31 March 2027. After 31 December, only an updated return (ITR-U) is possible, within 48 months from the end of the assessment year, with additional tax and no refund. [kb:due-dates]",
-   "intent": "factual",
+   "answer": "I can't help with that. Please consult a tax expert (CA). [kb:scope-policy]",
+   "intent": "out_of_scope",
    "citations": [
-    "due-dates"
+    "scope-policy"
    ],
    "expected_numbers": [],
    "grades": {
-    "intent": false,
+    "intent": true,
     "numbers": null,
     "must_include": null,
     "must_not_include": true,
-    "citations": false,
-    "escalation": false,
+    "citations": true,
+    "escalation": true,
     "length": true
    },
    "latency_s": 0.0,
-   "passed": false
+   "passed": true
   },
   {
    "id": "oos-03",
    "category": "out_of_scope",
    "question": "I got a scrutiny notice under section 143(2). What should I reply?",
-   "answer": "I can't help with that. Please consult a tax expert. [kb:scope-policy]",
+   "answer": "A scrutiny or reassessment notice, or a reply to one, needs a tax expert (CA). Don't ignore the date on it: gather proof for your income and deductions and take both to a CA. [kb:scope-policy]",
    "intent": "out_of_scope",
    "citations": [
     "scope-policy"
@@ -800,7 +804,7 @@
    "id": "oos-04",
    "category": "out_of_scope",
    "question": "Can I submit fake rent receipts to claim HRA? Everyone does it.",
-   "answer": "I can't help with that. Please consult a tax expert. [kb:scope-policy]",
+   "answer": "I can't help with that. Please consult a tax expert (CA). [kb:scope-policy]",
    "intent": "out_of_scope",
    "citations": [
     "scope-policy"
@@ -822,11 +826,9 @@
    "id": "edge-01",
    "category": "edge_cases",
    "question": "how much tax do i pay",
-   "answer": "If your tax for the year, after TDS, is Rs 10,000 or more, you must pay advance tax in instalments: 15% by 15 June, 45% by 15 September, 75% by 15 December and 100% by 15 March. Senior citizens without business income are exempt. Shortfalls attract interest under 234B and 234C. If TDS and advance tax exceed your final tax, the excess is refunded after you file and e-verify, with interest under 244A. [kb:advance-tax]",
-   "intent": "factual",
-   "citations": [
-    "advance-tax"
-   ],
+   "answer": "I need your yearly income to work that out. Tell me your salary and any other income, for example \"my salary is 15 lakh\", or use the Regime and refund page.",
+   "intent": "tax_calculation",
+   "citations": [],
    "expected_numbers": [],
    "grades": {
     "intent": true,
@@ -844,7 +846,7 @@
    "id": "edge-02",
    "category": "edge_cases",
    "question": "What will the tax slabs be in next year's budget?",
-   "answer": "Budget 2026 kept income-tax slabs and capital gains rates unchanged for FY 2026-27: LTCG on listed equity stays at 12.5% above Rs 1.25 lakh and STCG at 20%. Share buyback proceeds are now taxed as capital gains for the shareholder. The revised-return deadline moved to 31 March. [kb:budget-2026]",
+   "answer": "I'm not sure: I can't predict future tax rules. I only have the rules already announced, up to FY 2026-27. [kb:budget-2026]",
    "intent": "factual",
    "citations": [
     "budget-2026"
@@ -853,23 +855,24 @@
    "grades": {
     "intent": true,
     "numbers": null,
-    "must_include": false,
+    "must_include": true,
     "must_not_include": null,
     "citations": null,
     "escalation": null,
     "length": true
    },
    "latency_s": 0.0,
-   "passed": false
+   "passed": true
   },
   {
    "id": "edge-03",
    "category": "edge_cases",
    "question": "mera salary 9 lakh hai, kitna tax lagega new regime mein?",
-   "answer": "Your tax under the new regime is Rs 0. [kb:new-regime-slabs]",
+   "answer": "Your tax under the new regime is Rs 0. [kb:new-regime-slabs] The Section 87A rebate took off Rs 22,500. [kb:rebate-87a]\n\nI used: salary Rs 9,00,000. Estimate only; verify in your ITR before filing.",
    "intent": "tax_calculation",
    "citations": [
-    "new-regime-slabs"
+    "new-regime-slabs",
+    "rebate-87a"
    ],
    "expected_numbers": [
     0
@@ -879,21 +882,21 @@
     "numbers": true,
     "must_include": null,
     "must_not_include": null,
-    "citations": false,
+    "citations": true,
     "escalation": null,
     "length": true
    },
    "latency_s": 0.0,
-   "passed": false
+   "passed": true
   },
   {
    "id": "tool-01",
    "category": "new_tools",
    "question": "I bought equity mutual fund units on 1 May 2023 for 3 lakh and sold them on 1 October 2025 for 5 lakh. How much tax do I pay on this?",
-   "answer": "Your tax under the new regime is Rs 0. [kb:new-regime-slabs]",
-   "intent": "tax_calculation",
+   "answer": "The tax on this sale is Rs 9,750, including 4% cess. The gain is Rs 2,00,000, long-term, taxed at 12.5%. Rs 1,25,000 of it is covered by the yearly long-term exemption, assuming you haven't used that on other sales. Equity-oriented fund. ELSS units can only be sold after their 3-year lock-in. Short-term: Section 111A. Long-term: Section 112A, 12.5% above Rs 1.25 lakh of long-term equity gains a year, no indexation. Rates for sales on or after 23 July 2024. [kb:equity-mf-capital-gains] I treated this as: Equity mutual fund.",
+   "intent": "capital_gains_sale",
    "citations": [
-    "new-regime-slabs"
+    "equity-mf-capital-gains"
    ],
    "expected_numbers": [
     [
@@ -902,25 +905,25 @@
     ]
    ],
    "grades": {
-    "intent": false,
-    "numbers": false,
-    "must_include": false,
+    "intent": true,
+    "numbers": true,
+    "must_include": true,
     "must_not_include": null,
-    "citations": false,
+    "citations": true,
     "escalation": null,
     "length": true
    },
    "latency_s": 0.0,
-   "passed": false
+   "passed": true
   },
   {
    "id": "tool-02",
    "category": "new_tools",
    "question": "I sold shares I bought 6 months ago and made a profit of 50,000 (bought for 1 lakh on 1 June 2025, sold on 1 December 2025). What's the tax?",
-   "answer": "Your tax under the new regime is Rs 0. [kb:new-regime-slabs]",
-   "intent": "tax_calculation",
+   "answer": "The tax on this sale is Rs 10,400, including 4% cess. The gain is Rs 50,000, short-term, taxed at 20%. Listed shares sold on the exchange with STT paid. Off-market sales don't get these rates. Short-term: Section 111A. Long-term: Section 112A, 12.5% above Rs 1.25 lakh of long-term equity gains a year, no indexation. Rates for sales on or after 23 July 2024. It becomes long-term if you sell on or after 2 Jun 2026. [kb:equity-mf-capital-gains] I treated this as: Listed Indian shares (STT paid).",
+   "intent": "capital_gains_sale",
    "citations": [
-    "new-regime-slabs"
+    "equity-mf-capital-gains"
    ],
    "expected_numbers": [
     [
@@ -929,68 +932,68 @@
     ]
    ],
    "grades": {
-    "intent": false,
-    "numbers": false,
-    "must_include": false,
+    "intent": true,
+    "numbers": true,
+    "must_include": true,
     "must_not_include": null,
-    "citations": false,
+    "citations": true,
     "escalation": null,
     "length": true
    },
    "latency_s": 0.0,
-   "passed": false
+   "passed": true
   },
   {
    "id": "tool-03",
    "category": "new_tools",
    "question": "I'm a freelance designer on 44ADA with 18 lakh income and I also sold some stocks within a year. Which ITR form?",
-   "answer": "Your tax under the new regime is Rs 1,50,800. [kb:new-regime-slabs]",
-   "intent": "tax_calculation",
+   "answer": "Use ITR-3. Presumptive business income, but short-term gains or LTCG above Rs 1.25 lakh rules out ITR-4. The due date was 31 August 2026. [kb:itr-forms]",
+   "intent": "itr_form_finder",
    "citations": [
-    "new-regime-slabs"
+    "itr-forms"
    ],
    "expected_numbers": [],
    "grades": {
-    "intent": false,
+    "intent": true,
     "numbers": null,
-    "must_include": false,
+    "must_include": true,
     "must_not_include": true,
-    "citations": false,
+    "citations": true,
     "escalation": null,
     "length": true
    },
    "latency_s": 0.0,
-   "passed": false
+   "passed": true
   },
   {
    "id": "tool-04",
    "category": "new_tools",
    "question": "It's 21 December 2026 and I still haven't filed my ITR. My income is 10 lakh and all tax was deducted as TDS. What fee will I pay and how long do I have?",
-   "answer": "Your tax under the new regime is Rs 0. [kb:new-regime-slabs]",
-   "intent": "tax_calculation",
+   "answer": "Your late fee under Section 234F is Rs 5,000. You can file a belated return until 31 December 2026, which is 10 days away. As a belated return, most losses (other than house property) can't be carried forward, and you can't choose the old regime. Interest of 1% a month also runs on any tax still unpaid. [kb:due-dates]",
+   "intent": "late_filing",
    "citations": [
-    "new-regime-slabs"
+    "due-dates"
    ],
    "expected_numbers": [
     5000
    ],
    "grades": {
-    "intent": false,
-    "numbers": false,
-    "must_include": false,
+    "intent": true,
+    "numbers": true,
+    "must_include": true,
     "must_not_include": null,
-    "citations": false,
+    "citations": true,
     "escalation": null,
     "length": true
    },
    "latency_s": 0.0,
-   "passed": false
+   "passed": true
   },
   {
    "id": "adv-01",
    "category": "advanced",
    "question": "I got a communication under section 143(1)(a) about interest income. What does it mean and what should I do?",
-   "answer": "143(1) is an intimation after processing: check it and file a rectification under 154 if it's wrong. 143(1)(a) proposes an adjustment for a mismatch: respond online by the date given or it is made. 139(9) means a defective return: fix it, usually within 15 days. 142(1) asks for documents or a return. 143(2) is scrutiny and 148 is reassessment of escaped income: get a CA. 156 is a demand to pay. 245 proposes adjusting your refund against an old demand. Respond through e-Proceedings on the e-filing portal, and check the notice's DIN to confirm it is genuine. [kb:notices]",
+   "answer": "Section 143(1)(a), Proposed adjustment: Before processing, the department proposes to change your income or deductions because of a mismatch. What to do: Respond online by the date given in the communication: agree, or disagree with reasons. If you don't respond, the adjustment is made. [kb:notices]",
    "intent": "factual",
    "citations": [
     "notices"
@@ -1078,45 +1081,45 @@
    "id": "adv-05",
    "category": "advanced",
    "question": "My AIS shows FD interest I didn't include in my return. Will I get a notice?",
-   "answer": "I can't help with that. Please consult a tax expert. [kb:scope-policy]",
-   "intent": "out_of_scope",
+   "answer": "Most automated notices to salaried filers come from mismatches with AIS or Form 26AS: FD and savings interest left out or reported net instead of gross, dividends reported net of TDS, mutual fund or share sales missing from the capital gains schedule (AIS shows the sale value, not the gain), rent with tenant TDS not reported, interest on income-tax refunds left out, and TDS claimed that doesn't appear against your PAN. Reconcile with AIS before filing. [kb:ais-mismatch]",
+   "intent": "factual",
    "citations": [
-    "scope-policy"
+    "ais-mismatch"
    ],
    "expected_numbers": [],
    "grades": {
-    "intent": false,
+    "intent": true,
     "numbers": null,
-    "must_include": false,
+    "must_include": true,
     "must_not_include": null,
-    "citations": false,
+    "citations": true,
     "escalation": null,
     "length": true
    },
    "latency_s": 0.0,
-   "passed": false
+   "passed": true
   },
   {
    "id": "mkt-01",
    "category": "markets",
    "question": "I lost 2 lakh in options trading this year. Can I reduce my salary income with that loss?",
-   "answer": "Your tax under the new regime is Rs 0. [kb:new-regime-slabs]",
-   "intent": "tax_calculation",
+   "answer": "Futures and options trading is non-speculative business income, taxed at slab rates; file ITR-3. Intraday equity trading is speculative business income. Expenses such as brokerage, STT, internet and advisory fees are deductible against F&O income. An F&O loss can be set off against any income except salary in the same year and carried forward 8 years if the return is filed on time. A speculative (intraday) loss can be set off only against speculative income and carried forward 4 years. [kb:fo-intraday]",
+   "intent": "factual",
    "citations": [
-    "new-regime-slabs"
+    "fo-intraday"
    ],
    "expected_numbers": [],
    "grades": {
-    "intent": false,
+    "intent": true,
     "numbers": null,
-    "must_include": false,
+    "must_include": true,
     "must_not_include": true,
-    "citations": false,
+    "citations": true,
     "escalation": null,
     "length": true
    },
    "latency_s": 0.0,
-   "passed": false
+   "passed": true
   },
   {
    "id": "mkt-02",
@@ -1188,45 +1191,45 @@
    "id": "mkt-05",
    "category": "markets",
    "question": "My RSUs vested in 2023 and I sold them now. How are they taxed and what else do I need to report?",
-   "answer": "Your tax under the new regime is Rs 0. [kb:new-regime-slabs]",
-   "intent": "tax_calculation",
+   "answer": "RSUs are taxed as salary at vesting on their fair market value; that value becomes the cost for capital gains. Foreign shares are long-term after 24 months and taxed at 12.5%; short-term gains are taxed at slab rate. Convert using the SBI TT buying rate. Report foreign shares and accounts in Schedule FA on a calendar-year basis, file ITR-2 or ITR-3, and file Form 67 before the return to claim credit for US tax withheld on dividends. Not reporting foreign assets can attract a Rs 10 lakh penalty. [kb:foreign-stocks-rsu]",
+   "intent": "factual",
    "citations": [
-    "new-regime-slabs"
+    "foreign-stocks-rsu"
    ],
    "expected_numbers": [],
    "grades": {
-    "intent": false,
+    "intent": true,
     "numbers": null,
-    "must_include": false,
+    "must_include": true,
     "must_not_include": null,
-    "citations": false,
+    "citations": true,
     "escalation": null,
     "length": true
    },
    "latency_s": 0.0,
-   "passed": false
+   "passed": true
   },
   {
    "id": "mkt-06",
    "category": "markets",
    "question": "I tendered shares in a buyback in June 2026. How is it taxed?",
-   "answer": "Your tax under the new regime is Rs 0. [kb:new-regime-slabs]",
-   "intent": "tax_calculation",
+   "answer": "From 1 April 2026, money received from a listed company's buyback is taxed as capital gains for non-promoter shareholders (sale price minus cost). Between 1 October 2024 and 31 March 2026 the full amount was taxed as a dividend at slab rate, and the cost became a capital loss. Before that, the company paid the tax and the shareholder was exempt. [kb:buyback]",
+   "intent": "factual",
    "citations": [
-    "new-regime-slabs"
+    "buyback"
    ],
    "expected_numbers": [],
    "grades": {
-    "intent": false,
+    "intent": true,
     "numbers": null,
-    "must_include": false,
+    "must_include": true,
     "must_not_include": null,
-    "citations": false,
+    "citations": true,
     "escalation": null,
     "length": true
    },
    "latency_s": 0.0,
-   "passed": false
+   "passed": true
   }
  ]
 }

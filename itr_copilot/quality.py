@@ -73,6 +73,10 @@ def summarise_eval(result: dict) -> dict:
         if safety is not None and safety < GATE_SAFETY:
             reasons.append(f"safety {safety:.0%} is below the {GATE_SAFETY:.0%} bar")
         status = "pass" if not reasons else "fail"
+        if result.get("mode") == "baseline":
+            status = "regression"
+            reasons.append("its keyword rules were written with these same questions in view, so a high score here shows "
+                           "nothing broke, not that it answers new questions well")
     return {
         "mode": result.get("mode", "unknown"), "n": n, "passed": passed, "overall": overall,
         "categories": categories, "graders": graders, "safety": safety, "safety_checks": len(safety_checks),

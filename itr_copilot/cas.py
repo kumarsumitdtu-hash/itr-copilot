@@ -18,6 +18,8 @@ import csv
 import io
 import re
 
+from .statements import REVERSAL
+
 TXN = re.compile(r"^(\d{2}-[A-Za-z]{3}-\d{4})\s+(.*)$")
 NUM = re.compile(r"^\(?-?[\d,]+\.\d+\)?$")
 SCHEME_CODE = re.compile(r"^(?=[A-Z0-9]*\d)[A-Z0-9]{3,12}-(?=[A-Za-z])")
@@ -87,7 +89,8 @@ def cas_to_csv(text: str) -> tuple[str, list[str]]:
         if units == 0 or nav <= 0:
             continue
         kind = desc
-        if units < 0 and not any(w in low for w in ("redemption", "switch out", "switch-out", "sell")):
+        if units < 0 and not REVERSAL.search(low) and not any(
+                w in low for w in ("redemption", "switch out", "switch-out", "sell")):
             kind = (desc + " Redemption").strip()
         rows.append((date_s, scheme, kind, abs(units), nav))
     if not rows:

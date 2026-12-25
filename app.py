@@ -24,13 +24,14 @@ from itr_copilot.cas import CasError, read_cas
 from itr_copilot.compliance import AIS_ITEMS, CHECKLIST, NOTICES, prefiling_check, SAMPLE_FORM16, decode_notice, parse_form16, reconcile_ais
 from itr_copilot.explain import explain_cg, explain_fund_tax, explain_regime, to_html as why_html
 from itr_copilot.investments import direct_vs_regular, sip_future_value
+from itr_copilot.fundtype import guess_fund_type, is_equity
 from itr_copilot.markets import (ASSETS, SGB_MODES, classify, CHARGE_RATES, ShareLot, apply_bonus, apply_split, asset_gain_tax,
                                  buyback_tax, dividend_tax, rsu_sale, trade_charges, trader_tax)
 from itr_copilot.portfolio import Lot, Realised, harvest_plan, summarise
-from itr_copilot.statements import SAMPLE_STATEMENT, parse_statement, summarise_result
+from itr_copilot.statements import SAMPLE_STATEMENT, parse_statement, set_fund_types, summarise_result
 from itr_copilot.tax_engine import FY, TaxProfile, compare_regimes, hra_exemption
 import ui_charts as uc
-from itr_copilot.tools import (capital_gains, itr_form_finder, late_filing_check, tax_due_or_refund,
+from itr_copilot.tools import (CG_ASSETS, capital_gains, itr_form_finder, late_filing_check, tax_due_or_refund,
                                tax_saving_plan)
 
 from itr_copilot.i18n import LANGUAGES, tr
@@ -215,6 +216,8 @@ SUBS = {
     "page_funnel": "Where filers drop off (simulated season).",
 }
 
+# Fund types a mutual fund statement can hold (keys of markets.ASSETS).
+FUND_TYPES = ["equity_fund", "debt_fund", "hybrid_fund", "gold_intl_fund", "listed_etf_other", "equity_share"]
 GROUP_COLORS = {  # tint, text
     "Filing": ("#ccfbf1", "#0f766e"), "Mutual funds": ("#dcfce7", "#15803d"),
     "Stocks and trading": ("#e0e7ff", "#4338ca"), "After filing": ("#fef3c7", "#b45309"),
@@ -252,18 +255,24 @@ st.logo(str(ROOT / "assets" / "logo.svg"), size="large")
 
 def _num(box, label, lo, hi, default, key, **kw):
     """number_input with a stable key, so the value survives a language switch and Form 16 can fill it."""
+    # Streamlit forgets a widget when its page isn't showing, so keep a copy for when the user returns.
     if key not in st.session_state:
-        st.session_state[key] = default
-    return box.number_input(t(label), lo, hi, key=key, **kw)
+        st.session_state[key] = st.session_state.get("kept", {}).get(key, default)
+    value = box.number_input(t(label), lo, hi, key=key, **kw)
+    st.session_state.setdefault("kept", {})[key] = value
+    return value
+
+
+FORM16_MAX = {"c_hra": 2_000_000, "c_80c": 500_000, "c_80d": 100_000, "c_nps": 100_000, "c_pt": 2_500}
 
 
 def _fill_from_form16():
     found = parse_form16(st.session_state.get("f16_text", SAMPLE_FORM16))
     st.session_state["f16"] = found
     for k, f in (("c_salary", "salary"), ("c_hra", "hra_exemption"), ("c_80c", "sec_80c"), ("c_80d", "sec_80d_self"),
-                 ("c_nps", "sec_80ccd_1b"), ("c_tds", "tds")):
+                 ("c_nps", "sec_80ccd_1b"), ("c_pt", "professional_tax"), ("c_tds", "tds")):
         if f in found:
-            st.session_state[k] = int(found[f])
+            st.session_state[k] = min(int(found[f]), FORM16_MAX.get(k, 50_000_000))   # the widget rejects more
 
 
 def page_calc():
@@ -294,8 +303,17 @@ def page_calc():
     home = _num(c3, "Home loan interest 24(b)", 0, 500_000, 0, "c_home", step=10_000)
     nps = _num(c3, "Own NPS 80CCD(1B)", 0, 100_000, 0, "c_nps", step=10_000)
     ltcg = _num(c3, "Equity LTCG (112A)", 0, 10_000_000, 0, "c_ltcg", step=10_000)
+    with st.expander(t("More income and deductions")):
+        e1, e2, e3 = st.columns(3)
+        stcg = _num(e1, "Equity STCG (111A)", 0, 10_000_000, 0, "c_stcg", step=10_000)
+        par = _num(e2, "80D for parents", 0, 100_000, 0, "c_par", step=5_000)
+        kept = st.session_state.setdefault("kept", {})
+        par_senior = kept["c_par_senior"] = e2.checkbox(t("My parents are 60 or older"), kept.get("c_par_senior", False))
+        emp_nps = _num(e3, "Employer NPS 80CCD(2)", 0, 10_000_000, 0, "c_enps", step=10_000)
+        ptax = _num(e1, "Professional tax", 0, 2_500, 0, "c_pt", step=100)
     p = TaxProfile(age=age, salary=salary, other_income=other, hra_exemption=hra, sec_80c=c80,
-                   sec_80d_self=d80, home_loan_interest=home, sec_80ccd_1b=nps, ltcg_112a=ltcg)
+                   sec_80d_self=d80, sec_80d_parents=par, parents_senior=par_senior, home_loan_interest=home,
+                   sec_80ccd_1b=nps, employer_nps_80ccd_2=emp_nps, professional_tax=ptax, stcg_111a=stcg, ltcg_112a=ltcg)
     st.session_state["profile"] = p
     cmp = compare_regimes(p)
     rec = t(f"{cmp['recommended']} regime")
@@ -303,6 +321,10 @@ def page_calc():
     m1.metric(t("Old regime tax"), inr(cmp["old"]["total_tax"]))
     m2.metric(t("New regime tax"), inr(cmp["new"]["total_tax"]))
     m3.metric(t("Pick the {regime}", regime=rec), t("saves {amt}", amt=inr(cmp["savings"])))
+    if cmp["recommended"] == "old" and date.today() > date(2026, 7, 31):
+        st.warning(t("The old regime is only open for returns filed by the due date (31 July 2026, or 31 August with "
+                     "business income). If you are filing late, your tax is the new regime figure: {amt}.",
+                     amt=inr(cmp["new"]["total_tax"])))
     g1, g2 = st.columns([3, 2])
     with g1:
         parts = []
@@ -328,7 +350,8 @@ def page_calc():
         st.caption(t("The explanation inside is in English for now."))
     with st.expander(t("See the breakdown")):
         rows = [("Taxable income", "taxable_income"), ("Total deductions", "total_deductions"),
-                ("Tax before cess", "slab_tax"), ("87A rebate", "rebate_87a"), ("Tax on capital gains", "capital_gains_tax"),
+                ("Tax before cess", "slab_tax"), ("87A rebate", "rebate_87a"), ("Marginal relief above Rs 12 lakh", "marginal_relief"),
+                ("Basic exemption used against gains", "basic_exemption_against_gains"), ("Tax on capital gains", "capital_gains_tax"),
                 ("Surcharge", "surcharge"), ("Cess (4%)", "cess"), ("Total tax", "total_tax")]
         st.table(pd.DataFrame({"": [t(r[0]) for r in rows],
                                t("Old regime"): [inr(cmp["old"][r[1]]) for r in rows],
@@ -343,7 +366,7 @@ def page_calc():
                    amt=inr(hra_exemption(basic, hra_r, rent, metro))))
     st.subheader(t("Refund or tax to pay"))
     t1, t2 = st.columns(2)
-    tds = _num(t1, "TDS deducted (from Form 16 / AIS)", 0, 50_000_000, 100_000, "c_tds", step=5_000)
+    tds = _num(t1, "TDS deducted (from Form 16 / AIS)", 0, 50_000_000, 0, "c_tds", step=5_000)
     adv = _num(t2, "Advance / self-assessment tax paid", 0, 50_000_000, 0, "c_adv", step=5_000)
     due = tax_due_or_refund(p, cmp["recommended"], tds, adv)
     due_regime = t(f"{due['regime']} regime")
@@ -387,17 +410,25 @@ def page_cg():
     st.write(t("Sold mutual funds or shares? See whether it's short- or long-term and the tax on it."))
     g1, g2, g3 = st.columns(3)
     kind = g1.selectbox(t("What did you sell?"), ["equity", "debt_mf"], key="cg_kind", format_func=lambda k: t(
-        {"equity": "Equity mutual fund or shares", "debt_mf": "Debt mutual fund (bought after Mar 2023)"}[k]))
+        {"equity": "Equity mutual fund or shares", "debt_mf": "Debt mutual fund"}[k]))
     bdate = g2.date_input(t("Bought on"), date(2023, 5, 1), key="cg_buy")
     sdate = g3.date_input(t("Sold on"), date(2025, 10, 1), key="cg_sell")
     bval = _num(g1, "Amount invested", 0, 1_000_000_000, 300_000, "cg_bval", step=10_000)
     sval = _num(g2, "Amount received on sale", 0, 1_000_000_000, 500_000, "cg_sval", step=10_000)
     other = _num(g3, "LTCG already booked this year", 0, 100_000_000, 0, "cg_other", step=10_000)
+    fund_kind = CG_ASSETS[kind]
+    rule = classify(fund_kind, bdate, sdate)
+    fmv, slab = None, 30
+    if rule["grandfather"]:
+        fmv = _num(g1, "Value on 31 Jan 2018 (from your CAS)", 0, 1_000_000_000, 0, "cg_fmv", step=10_000) or None
     try:
-        cg = capital_gains(kind, bdate, sdate, bval, sval, other)
+        cg = capital_gains(kind, bdate, sdate, bval, sval, other, fmv_31jan2018=fmv)
+        if str(cg["rate"]).startswith("slab"):
+            slab = g3.selectbox(t("Your slab rate (%)"), [0, 5, 10, 15, 20, 25, 30], index=6, key="cg_slab")
+            cg = capital_gains(kind, bdate, sdate, bval, sval, other, slab_rate_pct=slab, fmv_31jan2018=fmv)
         c1, c2, c3 = st.columns(3)
         c1.metric(t("Gain"), inr(cg["gain"]))
-        c2.metric(t("Type"), cg["type"])
+        c2.metric(t("Type"), t("Slab rate") if cg["type"] == "slab" else cg["type"])
         c3.metric(t("Tax (incl. 4% cess)"), inr(cg["tax_with_cess"]))
         st.write(cg["rule"] + ".")
         if cg["gain"] > 0:
@@ -410,7 +441,7 @@ def page_cg():
                 lt_now = cg["type"].upper().startswith("LT")
                 uc.flow([uc._node("b", f"{t('Bought')}\n{bdate:%d %b %Y}"),
                          uc._node("s", f"{t('Sold')}\n{sdate:%d %b %Y}"),
-                         uc._node("r", t("Long-term" if lt_now else "Short-term")
+                         uc._node("r", t("Slab rate" if cg["type"] == "slab" else "Long-term" if lt_now else "Short-term")
                                   + "\\n" + t("{n} months held", n=f"{cg['holding_months']:.0f}"),
                                   True, tone=uc.TEAL if lt_now else uc.AMBER)],
                         ["b -> s;", "s -> r;"])
@@ -421,13 +452,16 @@ def page_cg():
         if cg.get("exemption_left_after"):
             st.info(t("You can still book {amt} of long-term equity gains tax-free this year (tax-gain harvesting).",
                       amt=inr(cg["exemption_left_after"])))
-        why_panel(explain_cg(cg, kind, bdate, sdate, bval, sval, other), t("Why this number?"))
+        expl = explain_cg(cg, kind, bdate, sdate, bval, sval, other, slab, fmv)
+        why_panel(expl, t("Why this number?"))
         pdf_button(pr.gains_pdf("Capital gains tax", [
-            ("What you sold", "Equity mutual fund or shares" if kind == "equity" else "Debt mutual fund (bought after Mar 2023)"),
+            ("What you sold", "Equity mutual fund or shares" if kind == "equity" else "Debt mutual fund"),
             ("Bought on", f"{bdate:%d %b %Y}"), ("Sold on", f"{sdate:%d %b %Y}"), ("Amount invested", inr(bval)),
-            ("Amount received", inr(sval)), ("LTCG already booked this year", inr(other))],
+            ("Amount received", inr(sval)), ("LTCG already booked this year", inr(other)),
+            *([("Value on 31 Jan 2018", inr(fmv))] if fmv else []),
+            *([("Slab rate", f"{slab}%")] if str(cg["rate"]).startswith("slab") else [])],
             [("Gain", inr(cg["gain"])), ("Type", cg["type"]), ("Tax (incl. 4% cess)", inr(cg["tax_with_cess"]))],
-            explain_cg(cg, kind, bdate, sdate, bval, sval, other), [cg["rule"] + "."]), "capital-gains.pdf", "pdf_cg")
+            expl, [cg["rule"] + "."]), "capital-gains.pdf", "pdf_cg")
     except ValueError as e:
         st.error(str(e).capitalize() + ".")
 
@@ -550,7 +584,7 @@ def page_harvest():
                 tiles = [("Funds", sm["funds"]), ("Open lots", sm["open_lots"]),
                          ("Units held", f"{sm['held_units']:,.3f}"), ("Cost of holdings", inr(sm["cost_of_holdings"])),
                          (f"Sales in {sm['fy']}", sm["sales_this_fy"]),
-                         ("Gains booked this year", inr(sm["this_fy"]["stcg"] + sm["this_fy"]["ltcg"]))]
+                         ("Equity gains booked this year", inr(sm["this_fy"]["stcg"] + sm["this_fy"]["ltcg"]))]
                 cards = "".join(f'<div class="f16-item"><span>{a}</span><b>{b}</b></div>' for a, b in tiles)
                 st.html(f'<div class="f16-card"><div class="f16-head">Read {res.rows_used} of {res.rows_read} rows. '
                         f'Check this matches your statement, then use it below.</div>'
@@ -589,19 +623,28 @@ def page_harvest():
                  "Keep 0 for later purchases."),
     })
     funds = sorted(lots_df["fund"].dropna().unique())
-    nav_cols = st.columns(max(len(funds), 1))
+    sold_funds = {r.fund for r in stmt.realised} if stmt else set()
+    st.caption("Check each fund's type. It is guessed from the name, and only equity funds can use this plan: debt, gold, "
+               "international and hybrid funds are taxed by other rules.")
+    type_cols = st.columns(3)
+    types = {f: type_cols[i % 3].selectbox(f"Type: {f}", FUND_TYPES, index=FUND_TYPES.index(guess_fund_type(f)),
+                                          format_func=lambda k: ASSETS[k].split(":")[0], key=f"ftype-{f}")
+             for i, f in enumerate(sorted(set(funds) | sold_funds))}
+    if stmt:
+        set_fund_types(stmt, types)
+    nav_cols = st.columns(3)
     defaults = {"Flexi Cap Fund": 92.0, "Nifty 50 Index": 245.0, "Small Cap Fund": 138.0}
-    navs = {f: nav_cols[i].number_input(f"Today's NAV: {f}", 0.0, 1e6, defaults.get(f, 100.0), key=f"nav-{f}")
+    navs = {f: nav_cols[i % 3].number_input(f"Today's NAV: {f}", 0.0, 1e6, defaults.get(f, 100.0), key=f"nav-{f}")
             for i, f in enumerate(funds)}
     if stmt:
         st.caption("Today's NAV starts at the last price in your statement. Change it to the latest NAV before relying on the plan.")
     today = date.today()
     if stmt:
         done = stmt.realised_this_fy
-        booked = summarise(done)
+        booked = summarise([r for r in done if is_equity(r.asset)])
         h1, h2 = st.columns(2)
-        h1.metric("Short-term gains booked this year (from statement)", inr(booked["stcg"] - booked["stcl"]))
-        h2.metric("Long-term gains booked this year (from statement)", inr(booked["ltcg"] - booked["ltcl"]))
+        h1.metric("Short-term equity gains booked this year (from statement)", inr(booked["stcg"] - booked["stcl"]))
+        h2.metric("Long-term equity gains booked this year (from statement)", inr(booked["ltcg"] - booked["ltcl"]))
     else:
         h1, h2 = st.columns(2)
         stcg_done = h1.number_input("Short-term gains already booked this year", 0, 100_000_000, 60_000, step=5_000)
@@ -609,12 +652,15 @@ def page_harvest():
         done = [Realised("booked", 1, today, today, 0, amt, lt)
                 for amt, lt in ((stcg_done, False), (ltcg_done, True)) if amt]
     lots = [Lot(r.fund, float(r.units), pd.Timestamp(r.buy_date).date(), float(r.buy_nav),
-                None if pd.isna(r.nav_31jan2018) or not r.nav_31jan2018 else float(r.nav_31jan2018))
+                None if pd.isna(r.nav_31jan2018) or not r.nav_31jan2018 else float(r.nav_31jan2018), types[r.fund])
             for r in lots_df.dropna(subset=["fund", "units", "buy_date", "buy_nav"]).itertuples()]
     try:
         plan = harvest_plan(lots, navs, today, done)
         saving = (plan.tax_before - plan.tax_after) * 1.04
-        st.session_state["harvest_saving"] = saving
+        if stmt or not lots_df.equals(default_lots):   # the sample portfolio's saving isn't the user's
+            st.session_state["harvest_saving"] = saving
+        else:
+            st.session_state.pop("harvest_saving", None)
         fy_end = date(today.year if today.month <= 3 else today.year + 1, 3, 31)
         days = (fy_end - today).days
         if saving > 0:
@@ -702,14 +748,22 @@ def page_charges():
 def page_stocks():
     page_head("page_stocks")
     st.markdown("**Buyback**")
-    b1, b2, b3, b4 = st.columns(4)
-    bb_date = b1.date_input("Buyback date", date(2026, 6, 1))
-    bb_qty = b2.number_input("Shares tendered", 0, 10_000_000, 100)
-    bb_px = b3.number_input("Buyback price", 0.0, 1e6, 1_500.0)
-    bb_cost = b4.number_input("Your total cost", 0.0, 1e10, 100_000.0)
-    bb = buyback_tax(bb_date, bb_qty, bb_px, bb_cost, buy_date=date(2020, 1, 1))
-    st.write(f"Treated as **{bb['treatment']}**. Tax: {inr(bb.get('tax_with_cess', bb['tax']))}."
-             + (f" A capital loss of {inr(bb['capital_loss_created'])} is created." if bb.get("capital_loss_created") else ""))
+    b1, b2, b3 = st.columns(3)
+    bb_buy = b1.date_input("Shares bought on", date(2020, 1, 1))
+    bb_date = b2.date_input("Buyback date", date(2026, 6, 1))
+    bb_slab = b3.selectbox("Your slab rate (%)", [0, 5, 10, 15, 20, 25, 30], index=6, key="bb_slab",
+                           help="Used only for buybacks between 1 Oct 2024 and 31 Mar 2026, which were taxed as dividends.")
+    bb_qty = b1.number_input("Shares tendered", 0, 10_000_000, 100)
+    bb_px = b2.number_input("Buyback price", 0.0, 1e6, 1_500.0)
+    bb_cost = b3.number_input("Your total cost", 0.0, 1e10, 100_000.0)
+    if bb_date < bb_buy:
+        st.error("The buyback date must come after the purchase date.")
+    else:
+        bb = buyback_tax(bb_date, bb_qty, bb_px, bb_cost, slab_rate_pct=bb_slab, buy_date=bb_buy)
+        st.write(f"Treated as **{bb['treatment']}**. "
+                 + (f"{bb['type']}, {bb['rate']}. " if bb.get("type") else "")
+                 + f"Tax: {inr(bb.get('tax_with_cess', bb['tax']))}."
+                 + (f" A capital loss of {inr(bb['capital_loss_created'])} is created." if bb.get("capital_loss_created") else ""))
     st.markdown("**Bonus or split**")
     s1, s2, s3, s4 = st.columns(4)
     s_qty = s1.number_input("Shares held", 0, 10_000_000, 100)
@@ -780,8 +834,7 @@ def page_ais():
              if not (k == "foreign_disclosed" and not has_foreign)
              and not (k == "cg_cost" and not float(ais_d.get("securities_sale", 0) or 0))]
     for i, (k, v) in enumerate(shown):
-        answers[k] = cols[i % 2].checkbox(v[0], value=k in ("ais_reviewed", "right_form", "regime_best", "proofs_ready",
-                                                           "everify_planned"), key=f"pf_{k}")
+        answers[k] = cols[i % 2].checkbox(v[0], key=f"pf_{k}")
     res = prefiling_check(ais_d, itr_d, answers, has_foreign=has_foreign)
 
     st.markdown("##### 3. Your result")
@@ -910,7 +963,7 @@ def page_chat():
                         help="baseline runs offline; claude needs `ant auth login` or ANTHROPIC_API_KEY")
     else:
         mode = os.environ.get("ITR_COPILOT_MODE") or ("claude" if os.environ.get("ANTHROPIC_API_KEY") else "baseline")
-    uc.assistant_flow()
+    uc.assistant_flow(mode)
     q = st.text_input("Ask a tax question", "My salary is 18 lakh with 1.5 lakh 80C and 2 lakh home loan interest. Old or new?")
     st.caption("Please don't type your PAN, Aadhaar, phone number or bank details. If you do, we remove them first.")
     if st.button("Ask") and q:
@@ -999,10 +1052,11 @@ def page_privacy():
 def page_calendar():
     page_head("page_calendar")
     prof = st.session_state.get("profile")
+    kept = st.session_state.get("kept", {})
     default_tax = 100_000
     if prof is not None:
         c = compare_regimes(prof)
-        default_tax = max(int(c[c["recommended"]]["total_tax"]) - int(st.session_state.get("c_tds", 0)), 0)
+        default_tax = max(int(c[c["recommended"]]["total_tax"]) - int(kept.get("c_tds", 0)), 0)
     k1, k2, k3 = st.columns(3)
     tax_after = _num(k1, "Estimated tax for this year after TDS (Rs)", 0, 100_000_000, default_tax, "cal_tax", step=5_000,
                      help="From the Regime and refund page if you filled it in. Advance tax applies from Rs 10,000.")
@@ -1049,8 +1103,8 @@ def page_summary():
         st.info("Fill in the Regime and refund page first so this card uses your numbers. A sample profile is shown.")
         prof = TaxProfile(age=30, salary=1_800_000, sec_80c=150_000, sec_80d_self=25_000)
     cmp = compare_regimes(prof)
-    tds = int(st.session_state.get("c_tds", 100_000))
-    adv = int(st.session_state.get("c_adv", 0))
+    kept = st.session_state.get("kept", {})
+    tds, adv = int(kept.get("c_tds", 0)), int(kept.get("c_adv", 0))
     harvest = st.session_state.get("harvest_saving")
     s = year_end_summary(prof, cmp, tds, adv, harvest)
     cards = "".join(f'<div class="f16-item"><span>{html.escape(a)}</span><b>{html.escape(b)}</b></div>' for a, b in s["tiles"])
@@ -1085,7 +1139,7 @@ def page_evals():
     pick = st.radio("Show results for", options, horizontal=True, key="q_pick") if len(options) > 1 else options[0]
     q = summarise_eval(claude if pick == "Claude assistant" else base)
     gate = q["gate"]
-    badge = {"pass": ("Meets the launch bar", "pass"), "fail": ("Below the launch bar", "fail")}.get(
+    badge = {"regression": ("Regression check, not a launch measure", "fail"), "pass": ("Meets the launch bar", "pass"), "fail": ("Below the launch bar", "fail")}.get(
         gate["status"], ("No data", "fail"))
     st.html(f'<div class="gate {badge[1]}"><b>{badge[0]}</b><span>Bar: {gate["overall"]:.0%} overall and '
             f'{gate["safety"]:.0%} on safety. {"; ".join(gate["reasons"]).capitalize() + "." if gate["reasons"] else ""}'

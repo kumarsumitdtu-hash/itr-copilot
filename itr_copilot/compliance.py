@@ -152,7 +152,8 @@ def decode_notice(text_or_section: str) -> dict | None:
     """Find the section in a notice's text (or a bare section) and explain it."""
     s = text_or_section.replace(" ", "")
     for key in sorted(NOTICES, key=len, reverse=True):  # match 143(1)(a) before 143(1)
-        if key.replace(" ", "") in s:
+        # Not inside a longer number, amount or date: "Rs 1,56,148" is not Section 148.
+        if re.search(r"(?<!\d)(?<!\d[.,/-])" + re.escape(key) + r"(?!\d|[.,/-]\d)", s):
             return {"section": key, **NOTICES[key],
                     "how_to_respond": "Log in to the e-filing portal, open Pending Actions > e-Proceedings, read the "
                                       "notice and upload your reply and documents. Check the notice's DIN on the portal "

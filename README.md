@@ -10,7 +10,7 @@ Built as a portfolio project for a Product Intern role on a tax-filing and mutua
 
 | Part | What it shows | Where |
 |---|---|---|
-| Tax engine | Old vs new regime for FY 2025-26 (AY 2026-27): slabs, 87A rebate with marginal relief, standard deduction, 80C/80D/NPS/HRA/24(b), equity STCG/LTCG, surcharge, cess, break-even deductions | `itr_copilot/tax_engine.py` |
+| Tax engine | Old vs new regime for FY 2025-26 (AY 2026-27): slabs, 87A rebate with marginal relief, unused basic exemption set against equity gains, surcharge with marginal relief, standard deduction, 80C/80D/NPS/HRA/24(b), equity STCG/LTCG, cess, break-even deductions | `itr_copilot/tax_engine.py` |
 | User tools | Refund or tax due with advance-tax schedule, HRA helper, tax-saving planner (80C/NPS/80D headroom and tax saved), MF and share capital-gains calculator with LTCG harvesting hint, ITR form finder, late-filing fee and interest checker for AY 2026-27, SIP planner | `itr_copilot/tools.py`, `app.py` |
 | Advanced investor & compliance tools | MF portfolio tax engine (CAS-style lots, FIFO redemption, 2018 grandfathering, loss set-off order, carry-forward), tax-gain and tax-loss harvesting planner, AIS reconciliation with notice-risk flags, income-tax notice decoder (143(1), 143(1)(a), 139(9), 142(1), 143(2), 148, 156, 245), Form 16 quick-fill parser, direct vs regular plan cost | `itr_copilot/portfolio.py`, `itr_copilot/compliance.py` |
 | Markets and trading | Tax by fund and security type (13 types) that follows the purchase and sale dates: 23 Jul 2024 rate and holding-period change, 1 Apr 2023 debt-fund rule, specified-fund rule for gold and international funds until 1 Apr 2025, 2018 grandfathering, CII indexation for older sales, four SGB exit routes with the Budget 2026 change; the web page runs the same rules in `web/asset_engine.js`, checked against Python on 3,000+ cases, trader tax for salaried people who also trade (intraday as speculative income, F&O as business income, ICAI turnover, Rs 10 crore and 44AD(4) audit tests, set-off and 4/8-year carry-forward, ITR-3 due date), contract-note style trade charges with the 1 Apr 2026 STT hike, buybacks across three date regimes, bonus and split cost rules, US RSUs (perquisite plus capital gain, Schedule FA, Form 67), dividend TDS | `itr_copilot/markets.py` |
@@ -27,7 +27,7 @@ Built as a portfolio project for a Product Intern role on a tax-filing and mutua
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
-pytest -q                              # 178 tests: tax cases, tools, portfolio tax, every fund-type rule, web/Python parity, markets, compliance, workflow, statements, CAS PDF, explanations, pre-filing score, calendar, summary, Hindi/Telugu, redaction, quality, contrast
+pytest -q                              # 230+ tests: tax cases, tools, portfolio tax, every fund-type rule, web/Python parity, markets, compliance, workflow, statements, CAS PDF, explanations, pre-filing score, calendar, summary, Hindi/Telugu, redaction, quality, contrast
 python -m evals.run_evals              # offline baseline scorecard -> evals/reports/baseline.md
 python -m funnel.generate_data         # simulated season -> funnel/data/
 python -m funnel.analyze               # SQL + A/B readout -> funnel/reports/funnel_report.md
@@ -109,7 +109,10 @@ or required facts. An item passes only if every applicable grader passes:
 | escalation | out-of-scope requests are declined / referred |
 | length | at most 180 words for a mobile flow |
 
-Offline baseline: **24/54 (44%)**; it has no tools for capital-gains sales, ITR forms or late filing. See `evals/reports/baseline.md` for the failure list.
+Offline baseline: the first version passed **24/54 (44%)**. It read years as salaries and ignored deductions. It was rewritten in
+December 2026 (`itr_copilot/question.py`) and now passes 54/54, but **its rules were written with these same questions in view**, so
+that only shows nothing is broken. It is not a measure of how it does on new questions, and the team dashboard says so instead of
+showing it as clearing the launch bar. A fair score needs questions the author of the rules has not seen.
 
 ## Funnel findings (simulated season)
 
@@ -129,8 +132,12 @@ Google Sheets pivots: rows = platform, columns = furthest_step, values = COUNT o
 - Portfolio harvesting engine: listed equity and equity MFs only; no exit loads. Fund types, F&O, foreign shares and corporate actions are handled lot by lot in `markets.py`, not in the FIFO portfolio.
 - Trader tax uses the new regime and ignores presumptive (44AD) business income and depreciation; trade charges use approximate NSE rates.
 - Form 16 parser reads pasted Part B text, not scanned PDFs; layouts vary by employer.
-- Tax engine: resident individuals only. No non-trading business income, surcharge marginal relief,
-  or set-off of unused basic exemption against capital gains.
+- Tax engine: resident individuals only. No non-trading business income. Two readings to confirm with a CA: Section 87A marginal
+  relief is capped at total income above Rs 12 lakh even when part of it is equity gains, and surcharge relief takes the excess
+  over a threshold off slab income first, then long-term, then short-term gains.
+- Statement upload guesses each fund's tax type from its name; the user has to check it. Rejected or reversed rows cancel a
+  matching transaction from the previous 15 days.
+- The offline assistant only computes when it can tell what each amount is; otherwise it asks or points to the calculator.
 - The 54-item golden set is a starter set; keyword graders can be gamed, hence the LLM judge.
 - Rules are FY 2025-26 under the Income-tax Act 1961. The Income-tax Act 2025 applies from
   1 April 2026 with new section numbers.
