@@ -75,7 +75,7 @@ const key=items=>{const k=make('div',{className:'key'});for(const[c,t]of items){
 const tableView=(head,id)=>{const t=make('table',{id}),d=make('details',{},make('summary',{textContent:'See these numbers as a table'}),make('div',{className:'scroll'},t));t.append(make('thead',{},make('tr',{},...head.map((h,i)=>make('th',{textContent:h,className:i?'n':''})))),make('tbody'));return{el:d,fill:rows=>t.tBodies[0].replaceChildren(...rows.map(r=>make('tr',{},...r.map((c,i)=>make('td',{textContent:c,className:i?'n':''})))))}};
 
 /* Regime chart */
-const OLD='var(--ink)',NEW='var(--new)';
+const OLD='var(--c-indigo)',NEW='var(--new)';
 const total=(p,salary,rg)=>tax({...p,salary},rg).total;
 const regimeBox=make('div',{className:'chart',id:'regimeChart'},make('h3',{textContent:'Your tax at every salary'}),make('div',{className:'small',textContent:'Drag across the chart to change your salary. Your other figures stay the same.'}));
 $('refund').after(regimeBox);
@@ -295,7 +295,7 @@ function ask(q){
  const [head,detail]=[].concat(a.say());
  parts.push(make('p',{className:'lead',textContent:head}));if(detail)parts.push(make('p',{textContent:detail}));
  if(a.note)parts.push(make('p',{textContent:a.note}));
- if(panel){const acts=make('div',{className:'ask-act'},button('See it in the calculator',()=>document.querySelector('.tool').scrollIntoView({behavior:smooth()})));
+ if(panel){const acts=make('div',{className:'ask-act'},button('See it in the calculator',()=>$('hero').scrollIntoView({behavior:smooth()})));
   if(a.set)acts.append(button('Undo',()=>{for(const k in before.vals)setVal(k,before.vals[k]);openTool(before.tab);askOut.replaceChildren();askIn.focus()}));
   parts.push(acts)}
  askOut.replaceChildren(...parts);
@@ -303,7 +303,7 @@ function ask(q){
 form.addEventListener('submit',e=>{e.preventDefault();ask(askIn.value)});
 const EX=['I make 1.5 lakh a month. Which regime?','I sold mutual funds bought in 2023 for a 2 lakh gain','10,000 a month SIP for 15 years','I freelance on 44ADA, which ITR form?','I missed the deadline, what now?'];
 const label=make('label',{htmlFor:'askBox',className:'ask-label',textContent:'Ask a tax question'});
-document.querySelector('.intro').after(make('div',{className:'ask',id:'ask'},label,form,make('div',{className:'presets'},...EX.map(q=>button(q,()=>{askIn.value=q;ask(q)}))),askOut,
+document.querySelector('.intro').append(make('div',{className:'ask',id:'ask'},label,form,make('div',{className:'presets'},...EX.map(q=>button(q,()=>{askIn.value=q;ask(q)}))),askOut,
  make('p',{className:'small',style:'margin:10px 0 0',textContent:'Simple rules in your browser read the question and the calculators below do the maths. No AI is used here, and your question stays on this page.'})));
 
 /* ---------- Keep everything in step with the calculators ---------- */
@@ -312,11 +312,12 @@ function paint(){
  queued=false;sliders.forEach(f=>f());
  const id=panelOf().id;if(id==='regime'){regimeView();pinView()}if(id==='sip')sipView();
  barView();linkRow.hidden=NO_LINK.includes(id);
+ document.dispatchEvent(new CustomEvent('itr:paint',{detail:id}));
 }
 function refresh(){if(!queued){queued=true;requestAnimationFrame(paint)}}
 document.addEventListener('input',e=>{linkMsg.textContent='';refresh()});
 document.addEventListener('click',e=>{if(!e.target.closest('#linkBtn'))linkMsg.textContent='';refresh();
- const tab=e.target.closest('[role=tab]');if(tab&&tab.parentNode.scrollWidth>tab.parentNode.clientWidth)tab.parentNode.scrollTo({left:tab.offsetLeft-tab.parentNode.offsetLeft-40,behavior:smooth()})});
+ const tab=e.target.closest('[role=tab]'),list=tab?.closest('.tabs');if(tab&&list.scrollWidth>list.clientWidth)list.scrollTo({left:tab.offsetLeft-list.offsetLeft-40,behavior:smooth()})});
 document.addEventListener('keyup',e=>{if(e.target.closest?.('[role=tab]'))refresh()});
 readLink();addEventListener('hashchange',readLink);
 paint();

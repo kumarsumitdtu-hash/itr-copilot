@@ -76,6 +76,21 @@ const Q=[
 for(const[q,t,f,re]of Q){await fresh();await p.evaluate(()=>localStorage.clear());await fresh();const a=await ask(q),got={};let good=await tab()===t&&re.test(a);for(const k in f){got[k]=await val(k);if(got[k]!==f[k])good=false}ok('ask: '+q,good,JSON.stringify([await tab(),got,a]));if(process.env.V)console.log('     '+a.replace(/\n+/g,' | '))}
 await p.evaluate(()=>localStorage.clear());await fresh();await p.fill('#salary','777000');await ask('ctc 24 lpa, which regime');await p.click('.ask-act >> text=Undo');await settle();ok('undo restores figures',await val('salary')==='777000'&&await text('.ask-out')==='');
 
+/* visuals */
+const digitsOf=async s=>(await p.$$eval(s,e=>e.map(x=>x.textContent))).map(digits),clear=()=>p.evaluate(()=>localStorage.clear());
+await clear();await fresh();
+{const [t,k]=await digitsOf('#regime .legend b');ok('regime donut adds up to income',t===digits(await text('#newT'))&&t+k===1500000,[t,k]+'')}
+await p.click('#regime .meter:nth-child(3) .mini');await settle();ok('Use full limit fills NPS',await val('nps')==='50000');
+await p.click('#regime .meter:nth-child(3) .mini');await settle();ok('Clear empties it',await val('nps')==='0');
+await p.click('.seg >> text=Yes');await settle();ok('answer button sets the field',await val('parSr')==='1'&&await p.$eval('#parSr + .seg button:last-child',e=>e.getAttribute('aria-checked'))==='true');
+for(const t of ['cg','ftype']){await fresh('#tool='+t);const [a,k]=await digitsOf('#'+t+' .legend b'),tx=digits((await p.$$eval('#'+(t==='cg'?'cgF':'ftF')+' .fig',f=>f.map(x=>x.textContent))).pop());ok(t+' donut matches the result',a===tx&&a+k===200000,[a,k,tx]+'')}
+await fresh('#tool=itr');for(const f of ['ITR-2','ITR-4','ITR-3','ITR-1']){await p.click('.tree [aria-label="'+f+'"]');await settle();ok('tree: tapping '+f,(await text('#itrF')).startsWith(f)&&await p.$eval('.tree .leaf.on',e=>e.getAttribute('aria-label'))===f)}
+await p.selectOption('#iBiz','pres');await p.selectOption('#iFor','1');await settle();ok('tree: presumptive plus foreign assets is ITR-3',await p.$eval('.tree .leaf.on',e=>e.getAttribute('aria-label'))==='ITR-3');
+await fresh('#tool=late');for(const [i,re] of [[0,/on time/],[1,/belated return/],[2,/updated return/]]){await p.click('#late .flow li:nth-child('+(i+1)+') button');await settle();ok('late stage '+(i+1),re.test(await text('#lateV'))&&await p.$eval('#late .flow li:nth-child('+(i+1)+')',e=>!!e.className))}
+await fresh('#tool=trader');{const v=await digitsOf('#trader .hb b');ok('trader bars show the loss',v[0]===1500000&&v[2]===-200000,v+'')}
+await fresh('#tool=charges');{const v=(await p.$$eval('#charges .hb b',e=>e.map(x=>+x.textContent.replace(/[^\d.]/g,'').replace(/^\./,'')))).reduce((a,b)=>a+b,0),t=await p.$$eval('#chF .fig',f=>+f[1].textContent.replace('Rs ','').replace(/,/g,''));ok('charge bars add up to the total',Math.abs(v-t)<.03,[v,t]+'')}
+await p.click('#themeBtn');await p.reload();ok('dark choice is remembered',await p.$eval('html',e=>e.dataset.theme)==='dark');await clear();
+
 /* phone */
 const m=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});m.on('pageerror',e=>errs.push(e.message));
 await m.goto(url);await m.waitForTimeout(200);await m.locator('#salary').scrollIntoViewIfNeeded();await m.evaluate(()=>scrollTo(0,document.getElementById('salary').getBoundingClientRect().top+scrollY-120));await m.waitForTimeout(200);
