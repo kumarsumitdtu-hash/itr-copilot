@@ -48,7 +48,8 @@ def build_calendar(today: date, *, tax_after_tds: float = 0, age: int = 30, has_
                         "After the due date you pay a late fee (234F) and interest (234A). After this date only an "
                         "updated return (ITR-U) is possible, and it cannot claim a refund.", "filing"))
     ev.append(Event(date(2027, 3, 31), "Last day to revise your AY 2026-27 return",
-                    "If you filed with a mistake, a revised return fixes it up to this date.", "filing"))
+                    "If you filed with a mistake, a revised return fixes it up to this date. From 1 January 2027 it costs a "
+                    "Section 234-I fee of Rs 1,000 (income up to Rs 5 lakh) or Rs 5,000.", "filing"))
 
     needs_advance = tax_after_tds >= 10_000 and age < 60
     if needs_advance:

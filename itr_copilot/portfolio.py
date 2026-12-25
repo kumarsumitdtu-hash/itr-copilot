@@ -14,14 +14,16 @@ What it handles (listed equity shares and equity-oriented mutual funds):
       exemption, raising your cost base for free;
     * loss harvesting: book unrealised losses to cut tax on gains already made.
 
-Debt funds bought on or after 1 Apr 2023 are slab-rate income and are left out
-of harvesting. Rates as in FY 2025-26, unchanged for FY 2026-27 by Budget 2026.
+Debt, gold, international and hybrid funds follow other rules and are left out of
+the plan, with a note naming them. Rates as in FY 2025-26, unchanged for FY 2026-27 by Budget 2026.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date
+
+from .fundtype import is_equity
 
 LTCG_EXEMPTION = 125_000
 LTCG_RATE = 0.125
@@ -36,6 +38,7 @@ class Lot:
     buy_date: date
     buy_nav: float
     nav_31jan2018: float | None = None   # only needed for units bought before 1 Feb 2018
+    asset: str = "equity_fund"           # a key of markets.ASSETS; only equity types are harvested
 
 
 @dataclass
@@ -47,6 +50,7 @@ class Realised:
     cost: float
     sale_value: float
     long_term: bool
+    asset: str = "equity_fund"
 
     @property
     def gain(self) -> float:
@@ -82,7 +86,7 @@ def redeem_fifo(lots: list[Lot], fund: str, units: float, sell_date: date, sell_
             break
         take = min(lot.units, left)
         out.append(Realised(fund, take, lot.buy_date, sell_date, cost_basis(lot, take, sell_nav),
-                            take * sell_nav, is_long_term(lot.buy_date, sell_date)))
+                            take * sell_nav, is_long_term(lot.buy_date, sell_date), lot.asset))
         left -= take
     return out
 
@@ -132,30 +136,40 @@ class HarvestPlan:
 
 def harvest_plan(lots: list[Lot], navs: dict[str, float], today: date,
                  realised_this_year: list[Realised] | None = None) -> HarvestPlan:
-    realised_this_year = realised_this_year or []
+    left_out = sorted({x.fund for x in [*lots, *(realised_this_year or [])] if not is_equity(x.asset)})
+    lots = [l for l in lots if is_equity(l.asset)]
+    realised_this_year = [r for r in realised_this_year or [] if is_equity(r.asset)]
     base = summarise(realised_this_year)
     plan = HarvestPlan(tax_before=base["tax"])
     trades: list[Realised] = []
 
-    # 1) Loss harvesting: only worth it if there are taxable gains to cut.
-    taxable_now = base["stcg_after_setoff"] + base["taxable_ltcg"]
-    if taxable_now > 0:
-        for fund in sorted({l.fund for l in lots}):
-            fund_lots = sorted((l for l in lots if l.fund == fund), key=lambda l: l.buy_date)
-            nav = navs[fund]
-            # FIFO: sell from the oldest lot while lots are at a loss.
-            units, legs = 0.0, []
-            for lot in fund_lots:
-                leg = redeem_fifo([lot], fund, lot.units, today, nav)[0]
-                if leg.gain >= 0:
+    # 1) Loss harvesting: sell only units whose loss cuts tax on gains already booked. Short-term
+    # losses work against any gain, long-term losses only against taxable long-term gains.
+    for fund in sorted({l.fund for l in lots}):
+        nav = navs[fund]
+        kept: list[Realised] = []     # legs worth selling
+        reach: list[Realised] = []    # long-term loss lots that only stand in front of useful ones (FIFO)
+        for lot in sorted((l for l in lots if l.fund == fund), key=lambda l: l.buy_date):
+            per_unit = cost_basis(lot, 1, nav) - nav
+            if per_unit <= 0:
+                break
+            now = summarise(realised_this_year + trades + kept + reach)
+            useful = now["taxable_ltcg"] + (0 if is_long_term(lot.buy_date, today) else now["stcg_after_setoff"])
+            if useful <= 1:   # less than a rupee of gain left to cancel
+                if now["stcg_after_setoff"] <= 1:
                     break
-                units += lot.units
-                legs.append(leg)
-            if legs:
-                loss = -sum(l.gain for l in legs)
-                plan.loss_harvest.append({"fund": fund, "units": round(units, 3), "loss": round(loss),
-                                          "short_term": any(not l.long_term for l in legs)})
-                trades += legs
+                reach += redeem_fifo([lot], fund, lot.units, today, nav)
+                continue
+            take = min(lot.units, useful / per_unit)
+            kept += reach + redeem_fifo([lot], fund, take, today, nav)
+            reach = []
+            if take < lot.units:
+                break
+        if kept:
+            plan.loss_harvest.append({"fund": fund, "units": round(sum(l.units for l in kept), 3),
+                                      "loss": round(-sum(l.gain for l in kept)),
+                                      "short_term": any(not l.long_term for l in kept)})
+            trades += kept
 
     # 2) Gain harvesting: fill the remaining LTCG exemption with long-term gains.
     after_losses = summarise(realised_this_year + trades)
@@ -193,5 +207,8 @@ def harvest_plan(lots: list[Lot], navs: dict[str, float], today: date,
     if plan.loss_harvest:
         plan.notes.append("Booked losses must be reported in the ITR filed by the due date to carry any "
                           "unused part forward.")
+    if left_out:
+        plan.notes.append("Left out because they are not taxed as equity funds: " + ", ".join(left_out) + ". Their gains "
+                          "and losses are not in these figures. Use the Tax by fund type page for each sale.")
     plan.notes.append("Check exit loads, stamp duty and ELSS lock-ins before selling. Not investment advice.")
     return plan

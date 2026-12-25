@@ -20,12 +20,16 @@ import re
 from dataclasses import dataclass, field
 from datetime import date, datetime
 
+from .fundtype import guess_fund_type, is_equity
 from .portfolio import Lot, Realised, GRANDFATHER_DATE, cost_basis, is_long_term
 
 BUY_WORDS = ("purchase", "buy", "sip", "switch in", "switch-in", "switchin", "reinvest", "bonus",
              "systematic investment", "additional purchase", "new purchase", "nfo", "allotment")
 SELL_WORDS = ("redemption", "redeem", "sell", "sale", "switch out", "switch-out", "switchout", "swp",
               "systematic withdrawal")
+# A failed or cancelled payment. It undoes an earlier row, so it is never a purchase or a sale itself.
+REVERSAL = re.compile(r"reject|revers(?:al|ed)|dishono|bounced?|cancel|failed", re.I)
+REVERSAL_WINDOW_DAYS = 15
 SKIP_WORDS = ("dividend payout", "stamp duty", "stt", "tds", "cheque", "address", "nominee", "segregat")
 
 HEADER_ALIASES = {
@@ -62,6 +66,7 @@ class StatementResult:
     realised: list[Realised] = field(default_factory=list)          # every sale in the statement
     realised_this_fy: list[Realised] = field(default_factory=list)  # sales inside the current FY
     last_nav: dict[str, float] = field(default_factory=dict)
+    fund_types: dict[str, str] = field(default_factory=dict)        # fund -> tax type, guessed from its name
     needs_2018_nav: list[str] = field(default_factory=list)         # funds with pre-Feb-2018 lots
     warnings: list[str] = field(default_factory=list)
     rows_read: int = 0
@@ -124,6 +129,8 @@ def _classify_type(text: str) -> str | None:
     t = (text or "").strip().lower()
     if not t:
         return None
+    if REVERSAL.search(t):
+        return "reversal"
     if any(w in t for w in SKIP_WORDS) and not any(w in t for w in BUY_WORDS + SELL_WORDS):
         return "skip"
     # sell words first: "switch out" contains no buy word, "redemption" no buy word
@@ -174,6 +181,7 @@ def parse_statement(text: str, today: date | None = None) -> StatementResult:
         return r[i] if i is not None and i < len(r) else ""
 
     txns = []
+    reversals = []
     for n, r in enumerate(rows[1:], start=2):
         res.rows_read += 1
         d = parse_date(cell(r, "date"))
@@ -199,10 +207,22 @@ def parse_statement(text: str, today: date | None = None) -> StatementResult:
         if d > today:
             res.warnings.append(f"Row {n}: skipped, date {d:%d %b %Y} is in the future.")
             continue
+        if kind == "reversal":
+            reversals.append((d, n, fund, units, cell(r, "type")))
+            continue
         n2018 = parse_number(cell(r, "nav_31jan2018"))
         txns.append((d, n, kind, fund, units, nav, n2018 or None))
         res.rows_used += 1
-        res.last_nav[fund] = nav  # replaced below by the latest by date
+    for d, n, fund, units, label in sorted(reversals):
+        match = max((t for t in txns if t[3] == fund and abs(t[4] - units) < 1e-3
+                     and 0 <= (d - t[0]).days <= REVERSAL_WINDOW_DAYS), default=None, key=lambda t: (t[0], t[1]))
+        if match:
+            txns.remove(match)
+            res.rows_used -= 1
+            res.warnings.append(f"Row {n}: '{label}' cancels row {match[1]} ({match[0]:%d %b %Y}); neither is counted.")
+        else:
+            res.warnings.append(f"Row {n}: '{label}' is not counted. No matching transaction was found to cancel; "
+                                "check this fund's units.")
     # last NAV per fund = price on the latest dated transaction
     latest: dict[str, tuple[date, float]] = {}
     for d, _n, _k, fund, _u, nav, _x in txns:
@@ -241,12 +261,21 @@ def parse_statement(text: str, today: date | None = None) -> StatementResult:
 
     res.lots = [l for fund in sorted(open_lots) for l in sorted(open_lots[fund], key=lambda l: l.buy_date)]
     res.realised_this_fy = [r for r in res.realised if fy_start <= r.sell_date <= fy_end]
+    set_fund_types(res, {f: guess_fund_type(f) for f in {l.fund for l in res.lots} | {r.fund for r in res.realised}})
     old = {l.fund for l in res.lots if l.buy_date < GRANDFATHER_DATE and not l.nav_31jan2018}
     res.needs_2018_nav = sorted(old | missing_2018)
     if res.needs_2018_nav:
         res.warnings.append(
             "Units bought before 1 Feb 2018 found in: " + ", ".join(res.needs_2018_nav) +
             ". Enter the 31 Jan 2018 NAV for them so grandfathering applies; until then tax is shown on actual cost.")
+    return res
+
+
+def set_fund_types(res: StatementResult, types: dict[str, str]) -> StatementResult:
+    """Tag every lot and sale with its fund's tax type (the guess, or the user's correction)."""
+    res.fund_types = {**res.fund_types, **types}
+    for x in [*res.lots, *res.realised]:
+        x.asset = res.fund_types.get(x.fund, x.asset)
     return res
 
 
@@ -261,6 +290,6 @@ def summarise_result(res: StatementResult) -> dict:
         "sales": len(res.realised),
         "sales_this_fy": len(res.realised_this_fy),
         "fy": res.fy_label,
-        "this_fy": summarise(res.realised_this_fy),
+        "this_fy": summarise([r for r in res.realised_this_fy if is_equity(r.asset)]),
         "cost_of_holdings": round(sum(l.units * l.buy_nav for l in res.lots)),
     }

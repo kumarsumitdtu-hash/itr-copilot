@@ -73,6 +73,8 @@ def write_report(result: dict) -> Path:
     lines = [f"# Eval scorecard: `{mode}` assistant", "",
              f"**Overall pass rate: {pct(sum(r['passed'] for r in rows), len(rows))}**", "",
              "An item passes only if every applicable grader passes.", "",
+             *(["The offline assistant's keyword rules were written with these same questions in view. This is a "
+                "regression check, not a measure of how it does on new questions.", ""] if mode == "baseline" else []),
              "## By grader", "", "| Grader | Pass | Applicable |", "|---|---|---|"]
     for g in CODE_GRADERS:
         app = [r for r in rows if r["grades"][g] is not None]

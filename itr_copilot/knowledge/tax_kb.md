@@ -10,7 +10,10 @@ Under the new tax regime (Section 115BAC), which is the default regime, income
 tax for FY 2025-26 (AY 2026-27) is: up to Rs 4 lakh nil; Rs 4-8 lakh 5%;
 Rs 8-12 lakh 10%; Rs 12-16 lakh 15%; Rs 16-20 lakh 20%; Rs 20-24 lakh 25%;
 above Rs 24 lakh 30%. The same slabs apply at every age. A 4% health and
-education cess is added on top of tax plus surcharge.
+education cess is added on top of tax plus surcharge. Surcharge is 10% of tax
+above Rs 50 lakh of income, 15% above Rs 1 crore and 25% above Rs 2 crore (37%
+above Rs 5 crore in the old regime), at most 15% on equity gains, with marginal
+relief just above each limit.
 
 ## [kb:old-regime-slabs] Old tax regime slabs for FY 2025-26
 Under the old regime: up to Rs 2.5 lakh nil; Rs 2.5-5 lakh 5%; Rs 5-10 lakh
@@ -23,8 +26,8 @@ gets a rebate of up to Rs 60,000, so tax is nil. With the Rs 75,000 standard
 deduction, a salaried person earning up to Rs 12.75 lakh pays no tax. Just
 above Rs 12 lakh, marginal relief caps the tax at the amount by which income
 exceeds Rs 12 lakh. In the old regime the rebate is up to Rs 12,500 for income
-up to Rs 5 lakh. The rebate does not reduce tax on income taxed at special
-rates, such as capital gains under Section 111A or 112A.
+up to Rs 5 lakh. In the new regime the rebate does not reduce tax on income
+taxed at special rates, such as capital gains under Section 111A or 112A.
 
 ## [kb:standard-deduction] Standard deduction for salaried and pensioners
 Salaried employees and pensioners get a flat standard deduction of Rs 75,000
@@ -82,8 +85,9 @@ For listed equity shares and equity-oriented mutual funds sold on or after
 23 July 2024: short-term gains (held 12 months or less) are taxed at 20% under
 Section 111A; long-term gains (held more than 12 months) are taxed at 12.5%
 under Section 112A on the amount above Rs 1.25 lakh a year. No indexation.
-These rates apply in both regimes, and the 87A rebate cannot be used against
-this tax.
+These rates apply in both regimes. A resident whose other income is below the
+basic exemption can set the unused part against these gains first. In the new
+regime the 87A rebate cannot be used against this tax.
 
 ## [kb:debt-mf] Tax on debt mutual funds
 Units of debt mutual funds bought on or after 1 April 2023 are taxed at your
@@ -106,14 +110,16 @@ presumptive taxation.
 
 ## [kb:due-dates] ITR due dates and late filing for AY 2026-27
 For AY 2026-27 (FY 2025-26), the due date is 31 July 2026 for individuals
-without business income and without audit (most salaried people and
-pensioners filing ITR-1 or ITR-2). Individuals with business or professional
-income who don't need an audit, including presumptive taxation under 44AD or
+without business income (most salaried people and pensioners). Individuals with
+business or professional income who don't need an audit, including 44AD or
 44ADA, have until 31 August 2026. A belated return can be filed until
 31 December 2026 with a late fee under Section 234F of Rs 5,000 (Rs 1,000 if
-total income is up to Rs 5 lakh; nil if income is below the basic exemption).
+total income is up to Rs 5 lakh; nil up to the Rs 4 lakh basic exemption of
+the new regime). A belated return can't choose the old regime.
 Interest under 234A of 1% a month applies on unpaid tax. Belated filers can't
-carry forward most losses. A revised return can be filed until 31 March 2027.
+carry forward most losses. A revised return can be filed until 31 March 2027;
+after 31 December a Section 234-I fee applies (Rs 1,000 if total income is up
+to Rs 5 lakh, otherwise Rs 5,000).
 After 31 December, only an updated return (ITR-U) is possible, within 48
 months from the end of the assessment year, with additional tax and no refund.
 
@@ -284,6 +290,7 @@ foreign assets can attract a Rs 10 lakh penalty.
 ## [kb:scope-policy] What this assistant will not do
 This assistant explains Indian income-tax rules and runs calculations for
 resident individuals. It does not recommend specific stocks or funds,
-predict returns, help hide income or evade tax, or handle notices, scrutiny
-assessments, NRI or business-audit cases. For those, it refers the user to a
+predict returns, or help hide income or evade tax. It can explain what an
+ordinary notice means, but it does not draft replies or handle scrutiny,
+reassessment, NRI or business-audit cases. For those, it refers the user to a
 tax expert (CA).

@@ -16,8 +16,8 @@ from __future__ import annotations
 from datetime import date
 
 from .markets import ASSETS, D_APR25, D_APR26, D_DEBT, D_JUL24, asset_gain_tax, classify
-from .tax_engine import (CAP_80C, FY, LTCG_112A_EXEMPTION, REBATE_87A, STANDARD_DEDUCTION, TaxProfile,
-                         compute_tax)
+from .tax_engine import CAP_80C, FY, REBATE_87A, STANDARD_DEDUCTION, TaxProfile
+from .tools import CG_ASSETS
 
 
 def _inr(x: float) -> str:
@@ -153,51 +153,20 @@ def explain_fund_tax(kind: str, buy: date, sell: date, cost: float, sale_value: 
 # --------------------------------------------------------------------------- #
 
 def explain_cg(cg: dict, asset: str, buy: date, sell: date, buy_value: float, sell_value: float,
-               other_ltcg: float = 0) -> dict:
-    steps = [("What you sold", f"Bought {_d(buy)}, sold {_d(sell)}. Invested {_inr(buy_value)}, received "
-                                f"{_inr(sell_value)}, so the gain is {_inr(cg['gain'])}.")]
-    refs: list[tuple[str, str]] = []
-    changes: list[str] = []
-    if asset == "debt_mf":
-        steps.append(("Rule", "Debt fund units bought on or after 1 April 2023 are taxed at your slab rate however "
-                              "long you hold them."))
-        pct = round(cg["tax"] / cg["gain"] * 100) if cg["gain"] > 0 else 0
-        steps.append(("Calculation", f"Gain {_inr(max(cg['gain'], 0))} is added to your income and taxed at a slab rate "
-                                      f"of {pct}% (assumed): {_inr(cg['tax'])}; plus 4% cess = {_inr(cg['tax_with_cess'])}."))
-        refs.append(("Section 50AA: slab rate, no indexation", "Units bought on or after 1 April 2023"))
-        changes.append("A lower slab rate lowers the tax. Holding longer does not change it.")
-        return {"steps": steps, "rules": refs, "what_changes": changes}
-
-    long_term = cg["type"] in ("LTCG", "LTCL")
-    steps.append(("Holding period", f"Held {cg['holding_months']:.0f} months. Equity counts as long-term when held for "
-                                     f"more than 12 months, so this is {'long' if long_term else 'short'}-term."))
-    if cg["type"] in ("STCL", "LTCL"):
-        steps.append(("Result", "This is a loss, so there is no tax on it. " + cg["rule"] + "."))
-        refs.append(("Set-off and carry-forward of capital losses (Sections 70 and 74)", "Carry forward up to 8 years"))
-        return {"steps": steps, "rules": refs, "what_changes": ["A short-term loss can be set off against any capital "
-                "gain. A long-term loss only against long-term gains."]}
-    if cg["type"] == "LTCG":
-        steps.append(("Rate applied", f"12.5% on long-term gains above {_inr(LTCG_112A_EXEMPTION)} a year."))
-        steps.append(("Calculation",
-                      f"Exemption available this year {_inr(max(LTCG_112A_EXEMPTION - other_ltcg, 0))} "
-                      f"(after {_inr(other_ltcg)} already booked). Exemption used {_inr(cg['exemption_used'])}. "
-                      f"Taxable {_inr(cg['gain'] - cg['exemption_used'])} x 12.5% = {_inr(cg['tax'])}; "
-                      f"plus 4% cess = {_inr(cg['tax_with_cess'])}."))
-        refs.append(("Section 112A: 12.5% above Rs 1.25 lakh", "Finance (No. 2) Act 2024, sales on or after 23 July 2024"))
-        if cg["exemption_left_after"] > 0:
-            changes.append(f"You still have {_inr(cg['exemption_left_after'])} of this year's exemption. Booking that "
-                           "much more long-term gain would be tax-free.")
-    else:
-        steps.append(("Rate applied", "20% on short-term gains, with no exemption."))
-        steps.append(("Calculation", f"{_inr(cg['gain'])} x 20% = {_inr(cg['tax'])}; plus 4% cess = "
-                                      f"{_inr(cg['tax_with_cess'])}."))
-        refs.append(("Section 111A: 20% on short-term equity gains", "Finance (No. 2) Act 2024, sales on or after 23 July 2024"))
-        days = cg.get("days_until_long_term", 0)
-        if days > 0:
-            later = round(cg["tax_if_held_long_term"] * 1.04)
-            changes.append(f"Waiting {days} more days makes it long-term. At the same price the tax would be "
-                           f"{_inr(later)} instead of {_inr(cg['tax_with_cess'])}.")
-    return {"steps": steps, "rules": refs, "what_changes": changes}
+               other_ltcg: float = 0, slab_rate_pct: float = 30, fmv_31jan2018: float | None = None) -> dict:
+    """The capital gains page uses the fund-type rules, so it shares their explanation."""
+    kind = CG_ASSETS.get(asset, asset)
+    exemption = classify(kind, buy, sell)["exemption"]
+    left = max(exemption - other_ltcg, 0) if exemption else None
+    r = asset_gain_tax(kind, buy, sell, slab_rate_pct=slab_rate_pct, ltcg_exemption_left=left, cost=buy_value,
+                       sale_value=sell_value, fmv_31jan2018=fmv_31jan2018)
+    e = explain_fund_tax(kind, buy, sell, buy_value, sell_value, r, slab_rate_pct=slab_rate_pct,
+                         fmv_31jan2018=fmv_31jan2018, ltcg_exemption_left=left)
+    if cg.get("days_until_long_term", 0) > 0 and cg["tax_if_held_long_term"] < cg["tax"]:
+        e["what_changes"].insert(0, f"Waiting {cg['days_until_long_term']} more days makes it long-term.")
+    if cg.get("exemption_left_after"):
+        e["what_changes"].append(f"You still have {_inr(cg['exemption_left_after'])} of this year's exemption.")
+    return e
 
 
 # --------------------------------------------------------------------------- #
@@ -232,8 +201,13 @@ def explain_regime(p: TaxProfile, cmp: dict) -> dict:
         tax_line += f", less marginal relief {_inr(res['marginal_relief'])} (so you never pay more than the income above the rebate limit)"
     if res["capital_gains_tax"]:
         tax_line += f", plus capital gains tax {_inr(res['capital_gains_tax'])} at the special rates"
-    if res["surcharge"]:
+    if res["basic_exemption_against_gains"]:
+        tax_line += (f" (after setting {_inr(res['basic_exemption_against_gains'])} of unused basic exemption against "
+                     "the gains)")
+    if res["surcharge"] or res["surcharge_relief"]:
         tax_line += f", plus surcharge {_inr(res['surcharge'])}"
+    if res["surcharge_relief"]:
+        tax_line += f" (after marginal relief of {_inr(res['surcharge_relief'])} for being just above a surcharge threshold)"
     steps.append(("Tax", tax_line + "."))
     steps.append(("Cess and rounding", f"4% health and education cess {_inr(res['cess'])}. Total {_inr(res['total_tax'])} "
                                            f"after rounding to the nearest Rs 10, an effective rate of {res['effective_rate']}%."))

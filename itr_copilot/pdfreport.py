@@ -107,7 +107,8 @@ def _explain_blocks(expl: dict) -> list:
 
 def regime_pdf(p, cmp: dict, due: dict, expl: dict) -> bytes:
     rows = [("Gross income", "gross_total_income"), ("Total deductions", "total_deductions"), ("Taxable income", "taxable_income"),
-            ("Tax on slab income", "slab_tax"), ("Section 87A rebate", "rebate_87a"), ("Tax on capital gains", "capital_gains_tax"),
+            ("Tax on slab income", "slab_tax"), ("Section 87A rebate", "rebate_87a"), ("Marginal relief above Rs 12 lakh", "marginal_relief"),
+            ("Basic exemption used against gains", "basic_exemption_against_gains"), ("Tax on capital gains", "capital_gains_tax"),
             ("Surcharge", "surcharge"), ("Cess (4%)", "cess"), ("Total tax", "total_tax")]
     tbl = [(lbl, _inr(cmp["old"][k]), _inr(cmp["new"][k])) for lbl, k in rows]
     reg = cmp["recommended"]
@@ -115,7 +116,10 @@ def regime_pdf(p, cmp: dict, due: dict, expl: dict) -> bytes:
               ("kv", [("Gross salary", _inr(p.salary)), ("Age", str(p.age)), ("Interest and other income", _inr(p.other_income)),
                       ("HRA exemption", _inr(p.hra_exemption)), ("80C", _inr(p.sec_80c)), ("80D (self)", _inr(p.sec_80d_self)),
                       ("Home loan interest 24(b)", _inr(p.home_loan_interest)), ("Own NPS 80CCD(1B)", _inr(p.sec_80ccd_1b)),
-                      ("Equity LTCG (112A)", _inr(p.ltcg_112a))]),
+                      ("Equity LTCG (112A)", _inr(p.ltcg_112a)),
+                      *((lbl, _inr(v)) for lbl, v in (
+                          ("Equity STCG (111A)", p.stcg_111a), ("80D (parents)", p.sec_80d_parents),
+                          ("Employer NPS 80CCD(2)", p.employer_nps_80ccd_2), ("Professional tax", p.professional_tax)) if v)]),
               ("h", "Old regime and new regime"), ("table", ["", "Old regime", "New regime"], tbl),
               ("p", f"The {reg} regime is cheaper for these inputs, saving {_inr(cmp['savings'])}."),
               ("h", "Refund or tax to pay"),

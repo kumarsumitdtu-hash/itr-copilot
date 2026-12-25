@@ -102,6 +102,16 @@ HI: dict[str, str] = {
         "पुरानी व्यवस्था बराबरी पर आने के लिए आपको उसमें लगभग {amt} और कटौती चाहिए।",
     "See the breakdown": "पूरा हिसाब देखें",
     "Taxable income": "कर योग्य आय", "Total deductions": "कुल कटौती", "Tax before cess": "उपकर से पहले कर",
+    "More income and deductions": "और आय व कटौतियां",
+    "Equity STCG (111A)": "इक्विटी STCG (111A)", "80D for parents": "माता-पिता के लिए 80D",
+    "My parents are 60 or older": "मेरे माता-पिता 60 वर्ष या उससे अधिक के हैं",
+    "Employer NPS 80CCD(2)": "नियोक्ता का NPS 80CCD(2)",
+    "Marginal relief above Rs 12 lakh": "₹12 लाख से ऊपर मार्जिनल रिलीफ़",
+    "Basic exemption used against gains": "पूंजीगत लाभ पर लगी मूल छूट",
+    "The old regime is only open for returns filed by the due date (31 July 2026, or 31 August with business income). "
+    "If you are filing late, your tax is the new regime figure: {amt}.":
+        "पुरानी व्यवस्था केवल अंतिम तिथि (31 जुलाई 2026, या व्यवसाय आय होने पर 31 अगस्त) तक भरे गए रिटर्न के लिए है। "
+        "देर से फाइल करने पर आपका कर नई व्यवस्था वाला होगा: {amt}।",
     "87A rebate": "87A छूट", "Surcharge": "अधिभार", "Cess (4%)": "उपकर (4%)", "Total tax": "कुल कर",
     "HRA helper: work out your exemption": "HRA सहायक: अपनी छूट निकालें",
     "Basic + DA (yearly)": "बेसिक + DA (वार्षिक)", "HRA received (yearly)": "मिला HRA (वार्षिक)",
@@ -125,7 +135,9 @@ HI: dict[str, str] = {
         "म्यूचुअल फंड या शेयर बेचे? देखें कि लाभ अल्पकालिक है या दीर्घकालिक, और उस पर कितना कर लगेगा।",
     "What did you sell?": "आपने क्या बेचा?",
     "Equity mutual fund or shares": "इक्विटी म्यूचुअल फंड या शेयर",
-    "Debt mutual fund (bought after Mar 2023)": "डेट म्यूचुअल फंड (मार्च 2023 के बाद खरीदा)",
+    "Debt mutual fund": "डेट म्यूचुअल फंड",
+    "Value on 31 Jan 2018 (from your CAS)": "31 जनवरी 2018 का मूल्य (आपके CAS से)",
+    "Your slab rate (%)": "आपकी स्लैब दर (%)", "Slab rate": "स्लैब दर",
     "Bought on": "खरीद की तारीख", "Sold on": "बिक्री की तारीख",
     "Amount invested": "निवेश की गई राशि", "Amount received on sale": "बिक्री पर मिली राशि",
     "LTCG already booked this year": "इस साल पहले से बुक किया LTCG",

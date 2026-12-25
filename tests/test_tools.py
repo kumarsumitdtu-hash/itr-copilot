@@ -66,6 +66,7 @@ def test_late_filing():
     r = late_filing_check(date(2026, 12, 21), 1_000_000, unpaid_tax=20_000)
     assert r["status"] == "belated" and r["late_fee_234f"] == 5_000
     assert r["months_late"] == 5 and r["interest_234a"] == 1_000 and r["days_left_to_file_belated"] == 10
-    assert late_filing_check(date(2026, 9, 10), 400_000)["late_fee_234f"] == 1_000
+    assert late_filing_check(date(2026, 9, 10), 450_000)["late_fee_234f"] == 1_000
+    assert late_filing_check(date(2026, 9, 10), 400_000)["late_fee_234f"] == 0   # within the basic exemption
     assert late_filing_check(date(2027, 1, 5), 1_000_000)["status"] == "itr_u_only"
     assert late_filing_check(date(2026, 8, 20), 1_000_000, has_business_income=True)["status"] == "on_time"

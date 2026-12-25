@@ -479,7 +479,8 @@ def buyback_tax(sell_date: date, qty: float, price: float, cost: float, slab_rat
     """
     proceeds = qty * price
     if sell_date >= date(2026, 4, 1):
-        res = asset_gain_tax("equity_share", buy_date or date(2000, 1, 1), sell_date, cost=cost, sale_value=proceeds)
+        res = asset_gain_tax("equity_share", buy_date or date(2000, 1, 1), sell_date, slab_rate_pct=slab_rate_pct,
+                             cost=cost, sale_value=proceeds)
         return {"treatment": "capital gains (from 1 Apr 2026)", "gain": round(proceeds - cost), **res}
     if sell_date >= date(2024, 10, 1):
         tax = proceeds * slab_rate_pct / 100

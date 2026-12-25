@@ -145,6 +145,11 @@ footer{border-top:1px solid var(--line)}
 <label for="nps">Own NPS 80CCD(1B)<input id="nps" type="number" inputmode="numeric" min="0" step="10000" value="0"></label>
 <label for="ltcg">Equity MF LTCG<input id="ltcg" type="number" inputmode="numeric" min="0" step="10000" value="0"></label>
 <label for="tds">TDS deducted (Form 16)<input id="tds" type="number" inputmode="numeric" min="0" step="5000" value="100000"></label>
+<label for="other">Interest and other income<input id="other" type="number" inputmode="numeric" min="0" step="10000" value="0"></label>
+<label for="stcg">Equity STCG<input id="stcg" type="number" inputmode="numeric" min="0" step="10000" value="0"></label>
+<label for="par">80D for parents<input id="par" type="number" inputmode="numeric" min="0" step="5000" value="0"></label>
+<label for="parSr">Parents 60 or older?<select id="parSr"><option value="0">No</option><option value="1">Yes</option></select></label>
+<label for="pt">Professional tax<input id="pt" type="number" inputmode="numeric" min="0" step="100" value="0"></label>
 </div>
 <div class="res">
 <div><div class="small">Old regime tax</div><div class="fig" id="oldT"></div><div class="bar"><i id="oldB"></i></div><div class="small" id="oldD"></div></div>
@@ -185,6 +190,7 @@ footer{border-top:1px solid var(--line)}
 <label for="cgI">Amount invested<input id="cgI" type="number" inputmode="numeric" min="0" step="10000" value="300000"></label>
 <label for="cgR">Amount received<input id="cgR" type="number" inputmode="numeric" min="0" step="10000" value="500000"></label>
 <label for="cgO">LTCG already booked this year<input id="cgO" type="number" inputmode="numeric" min="0" step="10000" value="0"></label>
+<label for="cgFmv" id="cgFmvL" hidden>Value on 31 Jan 2018<input id="cgFmv" type="number" inputmode="numeric" min="0" step="10000" placeholder="From your CAS"></label>
 <label for="cgSlab" id="cgSlabL" hidden>Your slab rate (debt funds)<select id="cgSlab"><option>5</option><option>10</option><option>15</option><option>20</option><option>25</option><option selected>30</option></select></label>
 </div>
 <div class="res3" id="cgF"></div>
@@ -293,6 +299,7 @@ Nifty 50 Index Fund IDCW, 12000</textarea></label>
 <label for="hvLT">Long-term gains already booked this year<input id="hvLT" type="number" inputmode="numeric" min="0" step="5000" value="0"></label>
 </div>
 <div class="res3" id="hvF"></div>
+<p class="note" id="hvWarn" hidden></p>
 <div id="hvPlan"></div>
 <p class="small">Check exit loads, stamp duty and ELSS lock-ins before selling. Reinvesting restarts the holding period. Not investment advice.</p>
 </div>
@@ -381,10 +388,10 @@ Nifty 50 Index Fund IDCW, 12000</textarea></label>
 <details id="team" class="band tint"><summary>Behind the scenes, for the product team: answer-quality tests, filing funnel, A/B test and code</summary>
 <section class="band" id="evals">
 <div class="wrap">
-<h2>The rules-based baseline passes 24 of 54 test questions</h2>
-<p>An answer passes only if every check that applies to it passes. The expected rupee figures are computed by the engine at grading time, so the test set can't drift from the rules after a Budget change. The baseline is the bar the Claude version has to beat; its run needs an API key and hasn't been scored yet.</p>
+<h2>The first rules-based version passed 24 of 54 test questions</h2>
+<p>An answer passes only if every check that applies to it passes. The expected rupee figures are computed by the engine at grading time, so the test set can't drift from the rules after a Budget change. The figures below are for that first version. The offline assistant has since been rewritten and passes all 54, but its rules were written with these same questions in view, so that only shows nothing is broken. It says little about new questions. The Claude version needs an API key and hasn't been scored yet.</p>
 <div class="big">
-<div><b class="r">44%</b><span class="small">baseline pass rate (24/54)</span></div>
+<div><b class="r">44%</b><span class="small">first version (24/54)</span></div>
 <div><b>7</b><span class="small">automatic checks</span></div>
 <div><b>12</b><span class="small">question categories</span></div>
 </div>
@@ -392,7 +399,7 @@ Nifty 50 Index Fund IDCW, 12000</textarea></label>
 <div><h3>Pass rate by check</h3><div class="rows" id="graders"></div></div>
 <div><h3>Pass rate by category</h3><div class="rows" id="cats"></div></div>
 </div>
-<h3 style="margin-top:30px">What the baseline gets wrong</h3>
+<h3 style="margin-top:30px">What the first version got wrong</h3>
 <div class="grid2" id="fails"></div>
 </div>
 </section>
@@ -516,7 +523,7 @@ ORDER BY cg_step_conv_pct;
 <div>
 <h2>Run it yourself</h2>
 <pre>pip install -r requirements.txt
-pytest -q                          # 117 tests
+pytest -q                          
 python -m evals.run_evals          # baseline scorecard
 python -m funnel.generate_data
 python -m funnel.analyze           # SQL + A/B readout
@@ -528,7 +535,7 @@ python -m evals.run_evals --mode claude --judge</pre>
 <div>
 <h2>What's in the project</h2>
 <ul class="files">
-<li>Tax engine, portfolio tax, markets and trader tax, and compliance tools, with 117 tests</li>
+<li>Tax engine, portfolio tax, markets and trader tax, and compliance tools, with automated tests</li>
 <li>Claude assistant and an offline baseline</li>
 <li>38-note tax knowledge base</li>
 <li>54-question golden set, 7 checks, LLM judge</li>
@@ -538,7 +545,7 @@ python -m evals.run_evals --mode claude --judge</pre>
 <li>Interview walkthrough and limitations</li>
 <li>Streamlit app: thirteen tax tools and the assistant for users; evals and funnel in team mode</li>
 </ul>
-<p class="small">Limits: funnel data is simulated; trader tax uses the new regime and skips presumptive business income and surcharge marginal relief; trade charges are approximate; 54 questions is a starter set.</p>
+<p class="small">Limits: funnel data is simulated; trader tax uses the new regime and skips presumptive business income; trade charges are approximate; 54 questions is a starter set.</p>
 </div>
 </div>
 </section>
@@ -552,33 +559,51 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const inr=x=>{x=Math.round(x);const s=String(Math.abs(x));let o=s;if(s.length>3){let h=s.slice(0,-3),g=[];while(h.length>2){g.unshift(h.slice(-2));h=h.slice(0,-2)}if(h)g.unshift(h);o=g.join(',')+','+s.slice(-3)}return(x<0?'-':'')+'Rs '+o};
 
-/* Tax engine: port of itr_copilot/tax_engine.py and tools.py */
+/* Tax engine: port of itr_copilot/tax_engine.py. tests/test_page_parity.py runs this block against Python. */
+/*TAX-ENGINE*/
 const NEW=[[4e5,0],[8e5,.05],[12e5,.1],[16e5,.15],[20e5,.2],[24e5,.25],[null,.3]];
 const oldSlabs=a=>{const e=a>=80?5e5:a>=60?3e5:2.5e5;const s=[[e,0]];if(e<5e5)s.push([5e5,.05]);s.push([1e6,.2],[null,.3]);return s};
 const slab=(inc,sl)=>{let t=0,lo=0;for(const[up,r]of sl){if(inc<=lo)break;const top=up==null?inc:Math.min(inc,up);t+=(top-lo)*r;if(up==null)break;lo=up}return t};
-const sur=(ti,rg)=>ti>5e7?(rg==='new'?.25:.37):ti>2e7?.25:ti>1e7?.15:ti>5e6?.1:0;
-function tax(p,rg){
- const sal=Math.max(p.salary-(rg==='old'?p.hra:0),0),normal=sal,par=p.par||0;
- let ded=p.salary>0?Math.min(p.salary,rg==='new'?75000:50000):0;
- if(rg==='old'){ded+=Math.min(p.home,2e5)+Math.min(p.c80,15e4)+Math.min(p.nps,5e4)+Math.min(p.d80,p.age>=60?5e4:25e3)+Math.min(par,25e3)}
- const si=Math.max(normal-ded,0),ti=si+p.ltcg;
- let st=slab(si,rg==='new'?NEW:oldSlabs(p.age));
- const[lim,mx]=rg==='new'?[12e5,6e4]:[5e5,12500];
- if(ti<=lim)st-=Math.min(st,mx);
- if(rg==='new'&&ti>lim&&p.ltcg===0)st=Math.min(st,ti-lim);
- const cg=Math.max(p.ltcg-125000,0)*.125,r=sur(ti,rg);
- const s=st*r+cg*Math.min(r,.15);
- return{total:Math.round((st+cg+s)*1.04/10)*10,taxable:ti,ded:ded+(rg==='old'?Math.min(p.hra,p.salary):0)};
+/* The 25% and 37% rates look only at income other than equity gains. */
+const sur=(ti,si,rg)=>si>5e7?(rg==='new'?.25:.37):si>2e7?.25:ti>1e7?.15:ti>5e6?.1:0;
+function taxParts(si,st,lt,rg,age){
+ const sl=rg==='new'?NEW:oldSlabs(age),ti=si+st+lt,s0=slab(si,sl);
+ /* Unused basic exemption goes against short-term gains first, then long-term. */
+ const free=Math.max(sl[0][0]-si,0),fs=Math.min(free,st),fl=Math.min(free-fs,lt);
+ const stT=(st-fs)*.2,ltT=Math.max(lt-fl-125000,0)*.125,[lim,mx]=rg==='new'?[12e5,6e4]:[5e5,12500];
+ let reb=0,rebSt=0;
+ if(ti<=lim){reb=Math.min(s0,mx);if(rg==='old')rebSt=Math.min(mx-reb,stT)}
+ let sa=s0-reb;const relief=rg==='new'&&ti>lim?Math.max(sa-(ti-lim),0):0;sa-=relief;
+ const cg=stT-rebSt+ltT,r=sur(ti,si,rg);
+ return{sa,cg,sur:sa*r+cg*Math.min(r,.15),relief,onGains:fs+fl};
 }
+/* Marginal relief: crossing a surcharge limit can't cost more than the income above it. */
+function surRelief(si,st,lt,rg,age,p){
+ const due=p.sa+p.cg+p.sur,ti=si+st+lt;let cap=due;
+ for(const[lim,x]of[[5e6,ti],[1e7,ti],[2e7,si],[5e7,si]]){
+  const ex=x-lim;if(ex<=0)continue;
+  const a=Math.min(ex,si),b=Math.min(ex-a,lt),q=taxParts(si-a,st-(ex-a-b),lt-b,rg,age);
+  cap=Math.min(cap,q.sa+q.cg+q.sur+ex)}
+ return Math.min(due-cap,p.sur);
+}
+function tax(p,rg){
+ const v=k=>+p[k]||0,old=rg==='old',age=v('age')||30,sr=age>=60,hra=old?v('hra'):0;
+ const normal=Math.max(v('salary')-hra,0)+v('other');
+ let ded=v('salary')>0?Math.min(v('salary'),old?50000:75000):0;
+ if(old)ded+=Math.min(v('pt'),2500)+Math.min(v('home'),2e5)+Math.min(v('c80'),15e4)+Math.min(v('nps'),5e4)+Math.min(v('d80'),sr?5e4:25e3)+Math.min(v('par'),p.parSr?5e4:25e3);
+ const si=Math.max(normal-ded,0),st=v('stcg'),lt=v('ltcg'),q=taxParts(si,st,lt,rg,age),sr2=surRelief(si,st,lt,rg,age,q);
+ return{total:Math.round((q.sa+q.cg+q.sur-sr2)*1.04/10)*10,taxable:si+st+lt,ded:ded+hra,relief:q.relief,onGains:q.onGains,surRelief:sr2};
+}
+/*END-TAX-ENGINE*/
 const num=id=>Math.max(0,+$(id).value||0);
 const tiles=(el,list)=>{$(el).innerHTML=list.map(([l,v,hot])=>'<div><div class="small">'+esc(l)+'</div><div class="fig'+(hot?' win':'')+'">'+esc(v)+'</div></div>').join('')};
-const ids=['salary','age','hra','c80','d80','home','nps','ltcg','tds'];
+const ids=['salary','age','hra','c80','d80','home','nps','ltcg','tds','other','stcg','par','pt'];
 const presets=[
  {salary:15e5,age:30,hra:0,c80:15e4,d80:25e3,home:0,nps:0,ltcg:0,tds:1e5},
  {salary:18e5,age:34,hra:24e4,c80:15e4,d80:25e3,home:2e5,nps:5e4,ltcg:0,tds:15e4},
  {salary:13e5,age:26,hra:0,c80:0,d80:0,home:0,nps:0,ltcg:0,tds:3e4},
  {salary:8e5,age:29,hra:0,c80:5e4,d80:0,home:0,nps:0,ltcg:3e5,tds:0}];
-const profile=()=>{const p={};for(const k of ids)p[k]=num(k);if(!p.age)p.age=30;return p};
+const profile=()=>{const p={};for(const k of ids)p[k]=num(k);if(!p.age)p.age=30;p.parSr=$('parSr').value==='1';return p};
 function calc(){
  const p=profile(),o=tax(p,'old'),n=tax(p,'new'),m=Math.max(o.total,n.total,1);
  $('oldT').textContent=inr(o.total);$('newT').textContent=inr(n.total);
@@ -591,6 +616,11 @@ function calc(){
  const caps=[];if(p.c80>15e4)caps.push('80C is capped at Rs 1.5 lakh');const d80c=p.age>=60?5e4:25e3;if(p.d80>d80c)caps.push('80D for yourself is capped at '+inr(d80c)+(p.age>=60?' for senior citizens':' below age 60'));if(p.home>2e5)caps.push('home-loan interest is capped at Rs 2 lakh');if(p.nps>5e4)caps.push('NPS 80CCD(1B) is capped at Rs 50,000');if(p.hra>p.salary)caps.push('HRA exemption can\'t exceed salary');
  const band=p.age>=80?'Age '+p.age+': super senior citizen, old-regime exemption limit Rs 5 lakh.':p.age>=60?'Age '+p.age+': senior citizen, old-regime exemption limit Rs 3 lakh and Rs 50,000 80D limit.':'Age '+p.age+': below 60, so age doesn\'t change your tax (it matters from 60).';
  $('verdict').innerHTML+='<br><span class="small">'+esc(band)+(caps.length?' Limits applied: '+esc(caps.join('; '))+'.':'')+'</span>';
+ const notes=[];
+ if(o.onGains||n.onGains)notes.push('Unused basic exemption covers part of your equity gains: '+(o.onGains?inr(o.onGains)+' in the old regime':'')+(o.onGains&&n.onGains?', ':'')+(n.onGains?inr(n.onGains)+' in the new regime':'')+'.');
+ if(n.relief>0)notes.push('Marginal relief above Rs 12 lakh takes '+inr(n.relief)+' off the new regime tax.');
+ if(best==='old'&&save&&new Date()>new Date(2026,6,31,23,59))notes.push('The old regime is only open for returns filed by the due date (31 July 2026, or 31 August with business income). If you are filing late, your tax is '+inr(n.total)+'.');
+ if(notes.length)$('verdict').innerHTML+='<br><span class="small">'+notes.map(esc).join(' ')+'</span>';
  const bal=bt-p.tds;
  let r=bal<0?'You should get a refund of <b>'+esc(inr(-bal))+'</b> after you file and e-verify.':bal>0?'You still owe <b>'+esc(inr(bal))+'</b>. Pay it as self-assessment tax before you file.':'Your TDS covers your tax exactly.';
  if(bal>=1e4&&p.age<60)r+=' For next year, advance tax applies: 15% by 15 June, 45% by 15 September, 75% by 15 December, 100% by 15 March.';
@@ -598,10 +628,10 @@ function calc(){
  plan(p);
 }
 function hraCalc(){const b=num('hbasic'),h=num('hrec'),r=num('hrent'),met=$('hcity').value==='1';const v=Math.max(0,Math.min(h,r-.1*b,(met?.5:.4)*b));$('hraOut').innerHTML='Your HRA exemption is <b>'+esc(inr(v))+'</b> a year (old regime only).';return v}
-const OPTS=[['80C','ELSS, PPF, EPF top-up, life insurance, tax-saver FD','c80',15e4],['80CCD(1B)','Your own NPS contribution, over and above 80C','nps',5e4],['80D self','Health insurance for you, spouse and children','d80',null],['80D parents','Health insurance for your parents','par',25e3]];
+const OPTS=[['80C','ELSS, PPF, EPF top-up, life insurance, tax-saver FD','c80',15e4],['80CCD(1B)','Your own NPS contribution, over and above 80C','nps',5e4],['80D self','Health insurance for you, spouse and children','d80',null],['80D parents','Health insurance for your parents','par',null]];
 function plan(p){
  const base=tax(p,'old').total,filled={...p,par:p.par||0};let extra=0;
- const rows=OPTS.map(([s,w,f,cap])=>{cap=cap??(p.age>=60?5e4:25e3);const used=p[f]||0,room=Math.max(cap-used,0);const saved=room?base-tax({...p,[f]:used+room},'old').total:0;filled[f]=used+room;extra+=room;return[s,w,room,saved]});
+ const rows=OPTS.map(([s,w,f,cap])=>{cap=cap??((f==='par'?p.parSr:p.age>=60)?5e4:25e3);const used=p[f]||0,room=Math.max(cap-used,0);const saved=room?base-tax({...p,[f]:used+room},'old').total:0;filled[f]=used+room;extra+=room;return[s,w,room,saved]});
  $('saveT').tBodies[0].innerHTML=rows.map(([s,w,room,saved])=>'<tr><td>'+esc(s)+'</td><td>'+esc(w)+'</td><td class="n">'+esc(inr(room))+'</td><td class="n">'+esc(inr(saved))+'</td></tr>').join('');
  const all=tax(filled,'old').total,nw=tax(p,'new').total;
  tiles('saveF',[['Old regime now',inr(base)],['Old regime if you use it all',inr(all),all<nw],['New regime',inr(nw),nw<=all]]);
@@ -609,15 +639,16 @@ function plan(p){
 }
 function cgCalc(){
  const a=$('cgA').value;$('cgO').parentNode.hidden=a==='debt';
- const b=pd($('cgB').value),s=pd($('cgS').value),inv=num('cgI'),rec=num('cgR'),ex=Math.max(125000-num('cgO'),0),asset=a==='debt'?'debt_fund':'equity_fund',slab=+$('cgSlab').value;
+ const b=pd($('cgB').value),s=pd($('cgS').value),inv=num('cgI'),rec=num('cgR'),asset=a==='debt'?'debt_fund':'equity_fund',slab=+$('cgSlab').value;
  if(!b||!s){tiles('cgF',[]);$('cgV').textContent='Enter both dates.';return}
- const r=assetTax(asset,b,s,{cost:inv,sale:rec,slab,ex});
+ const c=dkey(s)>=dkey(b)?classify(asset,b,s):null,ex=Math.max((c&&c.exemption||125000)-num('cgO'),0),fmv=c&&c.gf&&num('cgFmv')>0?num('cgFmv'):null;$('cgFmvL').hidden=!(c&&c.gf);
+ const r=assetTax(asset,b,s,{cost:inv,sale:rec,slab,ex,fmv});
  $('cgSlabL').hidden=!(r.rate&&r.rate.startsWith('slab'));
  if(r.err){tiles('cgF',[]);$('cgV').textContent=r.err;return}
  tiles('cgF',[['Gain',inr(rec-inv)],['Type',r.type==='Slab rate, any holding period'?'Slab rate ('+slab+'%)':r.type],['Tax incl. 4% cess',inr(r.cess),true]]);
  const m=r.notes.slice();
  if(r.exempt){m.push('Exemption used: '+inr(r.exempt)+'.');if(ex-r.exempt>0)m.push('You can still book '+inr(ex-r.exempt)+' of long-term equity gains tax-free this year.')}
- if(!r.long&&r.ltFrom&&rec>inv){const w=assetTax(asset,b,r.ltFrom,{cost:inv,sale:rec,slab,ex}),days=Math.round((Date.UTC(r.ltFrom.y,r.ltFrom.m-1,r.ltFrom.d)-Date.UTC(s.y,s.m-1,s.d))/864e5);if(!w.err&&w.cess<r.cess)m.push('Holding '+days+' more days (to '+fmtD(r.ltFrom)+') would make it long-term, with tax of '+inr(w.cess)+' instead of '+inr(r.cess)+'.')}
+ if(!r.long&&r.ltFrom&&rec>inv){const w=assetTax(asset,b,r.ltFrom,{cost:inv,sale:rec,slab,ex,fmv}),days=Math.round((Date.UTC(r.ltFrom.y,r.ltFrom.m-1,r.ltFrom.d)-Date.UTC(s.y,s.m-1,s.d))/864e5);if(!w.err&&w.cess<r.cess)m.push('Holding '+days+' more days (to '+fmtD(r.ltFrom)+') would make it long-term, with tax of '+inr(w.cess)+' instead of '+inr(r.cess)+'.')}
  $('cgV').textContent=m.join(' ');
 }
 function itrCalc(){
@@ -642,11 +673,11 @@ function itrCalc(){
 function lateCalc(){
  const v=$('lDate').value;if(!v)return;const[y,m,d]=v.split('-').map(Number),fd=new Date(y,m-1,d);
  const biz=$('lBiz').value==='1',due=biz?new Date(2026,7,31):new Date(2026,6,31),bel=new Date(2026,11,31),inc=num('lInc'),unpaid=num('lTax');
- if(fd<=due){tiles('lateF',[]);$('lateV').innerHTML='You are <b>on time</b>. The due date is '+(biz?'31 August':'31 July')+' 2026, and you can revise the return until 31 March 2027.';return}
+ if(fd<=due){tiles('lateF',[]);$('lateV').innerHTML='You are <b>on time</b>. The due date is '+(biz?'31 August':'31 July')+' 2026, and you can revise the return until 31 March 2027. Revising after 31 December 2026 costs a Section 234-I fee: Rs 1,000 if total income is up to Rs 5 lakh, otherwise Rs 5,000.';return}
  if(fd>bel){tiles('lateF',[]);$('lateV').innerHTML='The belated deadline of 31 December 2026 has passed. You can still file an <b>updated return (ITR-U)</b> within 48 months, paying 25% to 70% extra tax depending on how late it is. Refunds can\'t be claimed in ITR-U.';return}
- const fee=inc<=25e4?0:inc<=5e5?1000:5000,months=Math.max((fd.getFullYear()-due.getFullYear())*12+fd.getMonth()-due.getMonth(),1),int=Math.round(unpaid*.01*months),left=Math.round((bel-fd)/864e5);
+ const fee=inc<=4e5?0:inc<=5e5?1000:5000,months=Math.max((fd.getFullYear()-due.getFullYear())*12+fd.getMonth()-due.getMonth(),1),int=Math.round(unpaid*.01*months),left=Math.round((bel-fd)/864e5);
  tiles('lateF',[['Late fee (234F)',inr(fee),true],['Interest (234A)',inr(int)],['Days left to file',String(left)]]);
- $('lateV').innerHTML='You missed the '+(biz?'31 August 2026 due date for business or freelance income':'31 July 2026 due date')+'. '+(fee===1000?'The fee is Rs 1,000 because income is up to Rs 5 lakh. ':fee===0?'No late fee because income is below the exemption limit. ':'')+(unpaid?'Interest of 1% a month runs on '+inr(unpaid)+' unpaid tax for '+months+' month'+(months>1?'s':'')+'. ':'No 234A interest, since your tax is covered by TDS. ')+'File a <b>belated return by 31 December 2026</b>. As a belated return, most losses (other than house property) can\'t be carried forward.';
+ $('lateV').innerHTML='You missed the '+(biz?'31 August 2026 due date for business or freelance income':'31 July 2026 due date')+'. '+(fee===1000?'The fee is Rs 1,000 because income is up to Rs 5 lakh. ':fee===0?'No late fee because income is within the Rs 4 lakh basic exemption. ':'')+(unpaid?'Interest of 1% a month runs on '+inr(unpaid)+' unpaid tax for '+months+' month'+(months>1?'s':'')+'. ':'No 234A interest, since your tax is covered by TDS. ')+'File a <b>belated return by 31 December 2026</b>. As a belated return, most losses (other than house property) can\'t be carried forward, and you can\'t choose the old regime.';
 }
 function sipCalc(){
  const a=Math.max(num('sAmt'),0),r=num('sRate')/1200,n=Math.round(num('sYrs')*12),inv=a*n,fv=r?a*((1+r)**n-1)/r*(1+r):inv;
@@ -759,13 +790,7 @@ function ftCalc(){
 }
 ['ftA','ftB','ftS','ftI','ftR','ftSlab','ftEx','ftSgb','ftFmv'].forEach(k=>$(k).addEventListener('input',ftCalc));
 
-function taxNew(salary,other,stcg,ltcg){
- const sd=salary>0?Math.min(salary,75000):0,si=Math.max(salary+other-sd,0),ti=si+stcg+ltcg;
- let st=slab(si,NEW);if(ti<=12e5)st-=Math.min(st,6e4);
- if(ti>12e5&&!stcg&&!ltcg)st=Math.min(st,ti-12e5);
- const cg=stcg*.2+Math.max(ltcg-125000,0)*.125,r=sur(ti,'new');
- return{total:Math.round((st+cg+st*r+cg*Math.min(r,.15))*1.04/10)*10,taxable:ti};
-}
+const taxNew=(salary,other,stcg,ltcg)=>tax({salary,other,stcg,ltcg},'new');
 const sn=id=>+$(id).value||0;
 function traderTax(o){
  const spec=o.ip,nonspec=o.fp-o.fe;let st=o.stcg,lt=o.ltcg,oth=o.other,sp=Math.max(spec,0),loss=nonspec<0?-nonspec:0;const spCf=spec<0?-spec:0,notes=[];
@@ -833,21 +858,48 @@ const show=t=>{tabs.forEach(b=>{const on=b===t;b.setAttribute('aria-selected',on
 tabs.forEach((b,i)=>{b.addEventListener('click',()=>show(b));b.addEventListener('keydown',e=>{const k=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(k){const nb=tabs[(i+k+tabs.length)%tabs.length];show(nb);nb.focus()}})});
 try{const s=localStorage.getItem('itr-tab');if(s&&$(s))show($(s))}catch{}
 const today=new Date();$('lDate').value=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
-for(const k of ids)$(k).addEventListener('input',calc);
+for(const k of[...ids,'parSr'])$(k).addEventListener('input',calc);
 ['hbasic','hrec','hrent','hcity'].forEach(k=>$(k).addEventListener('input',hraCalc));
 $('hraUse').addEventListener('click',()=>{$('hra').value=Math.round(hraCalc());calc()});
-['cgA','cgB','cgS','cgI','cgR','cgO','cgSlab'].forEach(k=>$(k).addEventListener('input',cgCalc));
+['cgA','cgB','cgS','cgI','cgR','cgO','cgSlab','cgFmv'].forEach(k=>$(k).addEventListener('input',cgCalc));
 ['iInc','iHouse','iCg','iBiz','iRes','iFor','iDir'].forEach(k=>$(k).addEventListener('input',itrCalc));
 ['lDate','lInc','lTax','lBiz'].forEach(k=>$(k).addEventListener('input',lateCalc));
 ['sAmt','sRate','sYrs'].forEach(k=>$(k).addEventListener('input',sipCalc));
-document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{const p=presets[+b.dataset.p];for(const k of ids)$(k).value=p[k];calc()}));
+document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{const p=presets[+b.dataset.p];for(const k of ids)$(k).value=p[k]||0;calc()}));
 calc();hraCalc();cgCalc();itrCalc();lateCalc();sipCalc();
-/* Advanced tools: ports of portfolio.py and compliance.py */
+/* Harvesting: port of itr_copilot/portfolio.py, also covered by tests/test_page_parity.py */
+/*HARVEST-ENGINE*/
 const pd_=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
-const isLT=(b,s)=>{const a=new Date(b);a.setFullYear(a.getFullYear()+1);return s>a};
+const isLT=(b,s)=>{const a=new Date(b);a.setFullYear(a.getFullYear()+1);if(a.getMonth()!==b.getMonth())a.setDate(0);return s>a};
 const costOf=(l,u,nav)=>{const act=l.buy*u;return pd_(l.date)<new Date(2018,1,1)&&l.fmv?Math.max(act,Math.min(l.fmv*u,nav*u)):act};
-function setoff(stcg,ltcg,stcl,ltcl){let o=Math.min(ltcl,ltcg);ltcg-=o;ltcl-=o;o=Math.min(stcl,stcg);stcg-=o;stcl-=o;o=Math.min(stcl,ltcg);ltcg-=o;stcl-=o;const ex=Math.min(125000,ltcg);return{tax:stcg*.2+(ltcg-ex)*.125,exUsed:ex,cfS:stcl,cfL:ltcl}}
+function setoff(stcg,ltcg,stcl,ltcl){let o=Math.min(ltcl,ltcg);ltcg-=o;ltcl-=o;o=Math.min(stcl,stcg);stcg-=o;stcl-=o;o=Math.min(stcl,ltcg);ltcg-=o;stcl-=o;const ex=Math.min(125000,ltcg);return{tax:stcg*.2+(ltcg-ex)*.125,stLeft:stcg,ltTaxable:ltcg-ex,exUsed:ex,cfS:stcl,cfL:ltcl}}
 function summ(legs){let a=0,b=0,c=0,d=0;for(const g of legs){const v=g.gain;if(g.lt){v>0?c+=v:d-=v}else{v>0?a+=v:b-=v}}return setoff(a,c,b,d)}
+/* Book only losses that cut tax: short-term losses against any taxable gain, long-term ones only
+   against taxable long-term gains. Units are sold oldest first (FIFO). */
+function harvestPlan(lots,navOf,done,now){
+ const funds=[...new Set(lots.map(l=>l.fund))].sort(),byFund=f=>lots.filter(l=>l.fund===f).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+ const leg=(l,u)=>{const nav=navOf[l.fund];return{u,gain:nav*u-costOf(l,u,nav),lt:isLT(pd_(l.date),now)}};
+ const trades=[],loss=[],gain=[],before=summ(done).tax;
+ for(const f of funds){
+  let kept=[],reach=[];const nav=navOf[f];
+  for(const l of byFund(f)){
+   const per=costOf(l,1,nav)-nav;if(per<=0)break;
+   const n=summ(done.concat(trades,kept,reach)),useful=n.ltTaxable+(isLT(pd_(l.date),now)?0:n.stLeft);
+   if(useful<=1){if(n.stLeft<=1)break;reach.push(leg(l,l.units));continue}
+   const take=Math.min(l.units,useful/per);kept.push(...reach,leg(l,take));reach=[];
+   if(take<l.units)break}
+  if(kept.length){loss.push([f,kept.reduce((s,g)=>s+g.u,0),-kept.reduce((s,g)=>s+g.gain,0),kept.some(g=>!g.lt)]);trades.push(...kept)}
+ }
+ const a=summ(done.concat(trades));let room=Math.max(125000-a.exUsed-a.ltTaxable,0);const headroom=room,used=new Set(loss.map(x=>x[0]));
+ for(const f of funds){if(room<=1)break;if(used.has(f))continue;let u=0,g=0;const nav=navOf[f];
+  for(const l of byFund(f)){if(!isLT(pd_(l.date),now)||room<=1)break;const per=nav-costOf(l,1,nav),take=per<=0?l.units:Math.min(l.units,room/per);u+=take;g+=per*take;room-=Math.max(per*take,0);trades.push(leg(l,take));if(take<l.units)break}
+  if(u>0&&g>0)gain.push([f,u,g,u*nav])}
+ return{before,after:summ(done.concat(trades)).tax,headroom,loss,gain};
+}
+/* Names that suggest a fund not taxed as equity (same words as itr_copilot/fundtype.py). */
+const looksEquity=n=>/arbitrage|equity savings|aggressive hybrid|tax ?saver|elss/i.test(n);
+const looksOther=n=>!looksEquity(n)&&/\bgold\b|\bsilver\b|nasdaq|nyse|s&p 500|hang seng|\bus\b|international|overseas|global|world|greater china|emerging markets|asean|japan|europe|liquid|overnight|money market|\bgilt|bond|\bdebt\b|duration|credit risk|banking (and|&) psu|floater|floating rate|\bincome\b|treasury|\bsavings\b|fixed maturity|\bfmp\b|g-?sec|\bsdl\b|target maturity|cash management|hybrid|short term|ultra short|balanced|multi[- ]asset|dynamic asset/i.test(n);
+/*END-HARVEST-ENGINE*/
 const SAMPLE_LOTS=[{fund:'Flexi Cap Fund',units:1200,date:'2017-06-01',buy:32,fmv:38,nav:92},{fund:'Flexi Cap Fund',units:900,date:'2022-04-01',buy:55,fmv:0,nav:92},{fund:'Nifty 50 Index',units:800,date:'2023-09-01',buy:180,fmv:0,nav:245},{fund:'Small Cap Fund',units:600,date:'2026-07-01',buy:160,fmv:0,nav:138}];
 let LOTS=SAMPLE_LOTS.map(l=>({...l}));
 try{const s=JSON.parse(localStorage.getItem('itr-lots')||'null');if(Array.isArray(s)&&s.length)LOTS=s}catch{}
@@ -859,16 +911,9 @@ function harvest(){
  const now=new Date(),done=[];const st=num('hvST'),lt=num('hvLT');if(st)done.push({gain:st,lt:false});if(lt)done.push({gain:lt,lt:true});
  const navOf={};for(const l of LOTS)if(l.fund)navOf[l.fund]=+l.nav||0;
  const lots=LOTS.filter(l=>l.fund&&+l.units>0&&l.date&&+l.buy>=0).map(l=>({...l,units:+l.units,buy:+l.buy,fmv:+l.fmv||0}));
- const funds=[...new Set(lots.map(l=>l.fund))].sort(),before=summ(done).tax;
- const byFund=f=>lots.filter(l=>l.fund===f).sort((a,b)=>a.date<b.date?-1:1);
- const legOf=(l,u)=>{const nav=navOf[l.fund];return{gain:nav*u-costOf(l,u,nav),lt:isLT(pd_(l.date),now)}};
- const trades=[],lossH=[],gainH=[];
- const b0=summ(done);
- if(b0.tax>0)for(const f of funds){let u=0,legs=[];for(const l of byFund(f)){const g=legOf(l,l.units);if(g.gain>=0)break;u+=l.units;legs.push(g)}if(legs.length){lossH.push([f,u,-legs.reduce((s,g)=>s+g.gain,0),legs.some(g=>!g.lt)]);trades.push(...legs)}}
- let room;const ltNow=done.concat(trades).filter(g=>g.lt).reduce((s,g)=>s+g.gain,0);room=Math.max(125000-Math.max(ltNow,0),0);
- const startRoom=room,lossF=new Set(lossH.map(x=>x[0]));
- for(const f of funds){if(room<=1||lossF.has(f))continue;let u=0,g=0;for(const l of byFund(f)){if(!isLT(pd_(l.date),now)||room<=1)break;const per=navOf[f]-costOf(l,1,navOf[f]);const take=per<=0?l.units:Math.min(l.units,room/per);u+=take;g+=per*take;room-=Math.max(per*take,0);trades.push({gain:per*take,lt:true});if(take<l.units)break}if(u>0&&g>0)gainH.push([f,u,g,u*navOf[f]])}
- const after=summ(done.concat(trades)).tax;
+ const{before,after,headroom:startRoom,loss:lossH,gain:gainH}=harvestPlan(lots,navOf,done,now);
+ const odd=[...new Set(lots.map(l=>l.fund))].filter(looksOther);
+ $('hvWarn').hidden=!odd.length;$('hvWarn').textContent=odd.length?'This plan is only for equity funds and shares. '+odd.join(', ')+' may be taxed by other rules; remove it here if so and use Tax by fund type.':'';
  tiles('hvF',[['Tax on gains now',inr(before*1.04)],['After harvesting',inr(after*1.04),after<before],['LTCG exemption left to use',inr(startRoom)]]);
  let h='';
  if(lossH.length)h+='<h3 style="margin-top:18px">Book these losses to cut tax on gains you\'ve made</h3><div class="scroll"><table class="stack"><thead><tr><th>Fund</th><th class="n">Units to sell</th><th class="n">Loss booked</th><th>Type</th></tr></thead><tbody>'+lossH.map(([f,u,l,s])=>'<tr><td>'+esc(f)+'</td><td class="n">'+esc(u.toLocaleString('en-IN',{maximumFractionDigits:3}))+'</td><td class="n">'+esc(inr(l))+'</td><td>'+(s?'short-term':'long-term')+'</td></tr>').join('')+'</tbody></table></div>';
@@ -896,8 +941,10 @@ $('aisT').addEventListener('input',aisCheck);
 
 const NOTICES={'143(1)(a)':['Proposed adjustment','Before processing, the department proposes to change your income or deductions because of a mismatch.','Income in AIS, Form 26AS or Form 16 that is missing from or different in your return.','Respond online by the date given: agree, or disagree with reasons. If you don\'t respond, the adjustment is made.',0],'143(1)':['Intimation after processing','The processing centre has processed your return. It says whether it is accepted, a refund is due, or more tax is payable.','Calculation differences, TDS that doesn\'t match Form 26AS, or interest for short advance tax.','Compare it with your return. If you agree with a demand, pay it. If not, file a rectification request under Section 154.',0],'139(9)':['Defective return','Your return has an error that stops it being processed.','Wrong ITR form, a missing schedule, or incomplete income details.','Fix the defect and resubmit, usually within 15 days, or the return can be treated as never filed.',0],'142(1)':['Inquiry','The officer wants documents or explanations, or asks you to file a return you haven\'t filed.','A missing return, or information the department wants to verify.','Reply with the documents asked for, by the date in the notice.',0],'143(2)':['Scrutiny','Your return has been picked for detailed checking. That alone doesn\'t mean wrongdoing.','High-value transactions, large deductions, or mismatches.','Gather proof for income, deductions and exemptions and respond on time.',1],'148':['Income escaping assessment','The department believes some income for an earlier year wasn\'t taxed.','Unreported interest, capital gains, dividends or high-value transactions found later.','Check AIS for that year and file the return asked for.',1],'156':['Demand','Tax, interest or penalty is payable after processing or assessment.','Follows a 143(1) intimation or an assessment order.','Pay it, or disagree on the portal with reasons.',0],'245':['Refund adjustment','The department plans to use your refund to clear a demand from another year.','An outstanding demand for an earlier year.','Agree, or disagree with reasons, for example if the demand was already paid or is under appeal.',0]};
 $('nPick').innerHTML+=Object.keys(NOTICES).map(k=>'<option>'+esc(k)+'</option>').join('');
+/* Same rule as compliance.decode_notice: not inside a longer number, amount or date. */
+const noticeKey=s=>Object.keys(NOTICES).sort((a,b)=>b.length-a.length).find(k=>new RegExp('(?<!\\d)(?<!\\d[.,/-])'+k.replace(/[()]/g,'\\$&')+'(?!\\d|[.,/-]\\d)').test(s));
 function notice(){
- const s=($('nPick').value||$('nText').value).replace(/\s/g,'');const k=Object.keys(NOTICES).sort((a,b)=>b.length-a.length).find(k=>s.includes(k));
+ const s=($('nPick').value||$('nText').value).replace(/\s/g,'');const k=noticeKey(s);
  if(!k){$('nOut').innerHTML='<p>No section number found. Look for "u/s" or "section" on the notice.</p>';return}
  const[n,m,t,d,x]=NOTICES[k];
  $('nOut').innerHTML='<div class="fig win">Section '+esc(k)+'</div><h3>'+esc(n)+'</h3><p>'+esc(m)+'</p><p><b>Usually triggered by:</b> '+esc(t)+'</p><p><b>What to do:</b> '+esc(d)+'</p>'+(x?'<p class="note"><b>Get a CA involved for this one.</b></p>':'')+'<p class="small">Respond on the e-filing portal under Pending Actions, then e-Proceedings. Check the notice\'s DIN on the portal to make sure it\'s genuine.</p>';
@@ -920,7 +967,7 @@ Whether opting out of taxation under section 115BAC(1A)?  Yes
 const F16R=[['salary',/section\s*17\s*\(1\)|gross\s+salary/],['hra',/10\s*\(13a\)|house\s+rent\s+allowance/],['pt',/tax\s+on\s+employment|professional\s+tax|16\s*\(iii\)/],['nps',/80ccd\s*\(1b\)/],['c80',/\b80c\b/],['d80',/\b80d\b/],['tds',/total\s+tax\s+deducted|tax\s+deducted\s+at\s+source/]];
 function parseF16(txt){const o={};for(const line of txt.toLowerCase().split('\n')){const m=line.match(/115bac[^\n]*?\b(yes|no)\b/);if(m&&!o.regime){o.regime=m[1]==='yes'?'old':'new';continue}const am=line.match(/(?<![\w(])(\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|\d{3,}(?:\.\d+)?)(?![\w)])/g);if(!am)continue;for(const[f,re]of F16R)if(!(f in o)&&re.test(line)){o[f]=+am[am.length-1].replace(/,/g,'');break}}return o}
 $('f16Sample').addEventListener('click',()=>{$('f16').value=F16});
-$('f16Go').addEventListener('click',()=>{const o=parseF16($('f16').value),names={salary:'salary',hra:'HRA exemption',c80:'80C',d80:'80D',nps:'NPS 80CCD(1B)',tds:'TDS',pt:'professional tax'};const got=[];for(const k of['salary','hra','c80','d80','nps','tds'])if(k in o){$(k).value=Math.round(o[k]);got.push(names[k]+' '+inr(o[k]))}calc();$('f16Out').textContent=got.length?'Filled: '+got.join(', ')+'.'+(o.regime?' Your employer used the '+o.regime+' regime; you can still pick either when filing.':''):'No figures found. Copy the Part B table from your Form 16 PDF and try again.'});
+$('f16Go').addEventListener('click',()=>{const o=parseF16($('f16').value),names={salary:'salary',hra:'HRA exemption',c80:'80C',d80:'80D',nps:'NPS 80CCD(1B)',tds:'TDS',pt:'professional tax'};const got=[];for(const k of['salary','hra','c80','d80','nps','pt','tds'])if(k in o){$(k).value=Math.round(o[k]);got.push(names[k]+' '+inr(o[k]))}calc();$('f16Out').textContent=got.length?'Filled: '+got.join(', ')+'.'+(o.regime?' Your employer used the '+o.regime+' regime; you can still pick either when filing.':''):'No figures found. Copy the Part B table from your Form 16 PDF and try again.'});
 
 function dvr(){const a=num('sAmt'),n=Math.round(num('sYrs')*12),g=num('sRate'),c=ter=>{const r=(g-ter)/1200;return r?a*((1+r)**n-1)/r*(1+r):a*n};const d=c(num('terD')),r=c(num('terR'));$('dvrOut').innerHTML='Same fund, same SIP: the direct plan ends at <b>'+esc(inr(d))+'</b> against '+esc(inr(r))+' in the regular plan. That is <b>'+esc(inr(d-r))+' more</b>, because the regular plan pays distributor commission out of your returns every year.'}
 ['sAmt','sRate','sYrs','terD','terR'].forEach(k=>$(k).addEventListener('input',dvr));
