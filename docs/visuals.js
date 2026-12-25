@@ -10,10 +10,9 @@ const n=id=>+$(id).value||0;
 const money=t=>+String(t).replace(/[^\d.-]/g,'').replace(/^\.+/,'')||0;
 const tilesOf=id=>Object.fromEntries([...$(id).children].map(d=>[d.children[0].textContent,d.children[1].textContent]));
 const set=(id,v)=>{$(id).value=v;$(id).dispatchEvent(new Event('input',{bubbles:true}))};
-const TEAL='var(--new)',INDIGO='var(--c-indigo)',MINT='var(--c-mint)',ROSE='var(--c-rose)';
+const MAIN='var(--new)',ALT='var(--alt)',ROSE='var(--c-rose)';
 
 /* ---------- Tool header ---------- */
-const TONE={'Filing':['--brand-soft','--brand'],'Mutual funds':['--brand-soft','--brand'],'Stocks and trading':['--indigo-soft','--indigo-ink'],'After filing':['--amber-soft','--amber-ink']};
 const ART={
  'Filing':'<rect x="40" y="18" width="70" height="92" rx="8"/><path d="M54 42h42M54 56h42M54 70h28"/><circle class="f" cx="112" cy="96" r="20"/><path d="M103 96l7 7 12-14"/><rect x="138" y="30" width="54" height="70" rx="8" opacity=".45"/>',
  'Mutual funds':'<path class="f" d="M28 108V96l34-26 28 16 36-40 30 18 26-34v78z"/><path d="M20 108h170" opacity=".35"/><path d="M28 96l34-26 28 16 36-40 30 18 26-34"/><circle cx="182" cy="30" r="4"/>',
@@ -22,8 +21,8 @@ const ART={
 const hero=$('hero'),intros={};
 for(const p of document.querySelectorAll('[role=tabpanel]')){const f=p.firstElementChild;if(f&&f.tagName==='P'){intros[p.id]=f.textContent;f.remove()}else intros[p.id]='Change any figure and both regimes update straight away.'}
 function heroFor(id){
- const tab=$('tab-'+id),g=tab.dataset.group,[bg,fg]=TONE[g];if(hero.dataset.id===id)return;
- hero.dataset.id=id;hero.style.setProperty('--hb','var('+bg+')');hero.style.setProperty('--hf','var('+fg+')');
+ const tab=$('tab-'+id),g=tab.dataset.group;if(hero.dataset.id===id)return;
+ hero.dataset.id=id;hero.closest('.wrap').dataset.group=g;
  const art=svgEl('svg',{viewBox:'0 0 210 124',class:'art','aria-hidden':'true'});art.innerHTML=ART[g];
  hero.replaceChildren(make('div',{},make('span',{className:'eyebrow',textContent:g}),make('h2',{textContent:tab.textContent}),make('p',{textContent:intros[id]})),art);
 }
@@ -76,8 +75,8 @@ const V={};
 
 /* Regime: where the income goes */
 {const c=card('Where your money goes'),s=card('Your deductions in the old regime');after($('refund'),c,s);
-V.regime=()=>{const p=profile(),o=tax(p,'old').total,w=tax(p,'new').total,t=Math.min(o,w),inc=p.salary+(p.other||0)+(p.ltcg||0)+(p.stcg||0);
- donut(c,[['Tax, '+(w<=o?'new':'old')+' regime',t,INDIGO],['You keep',Math.max(inc-t,0),TEAL]],[inc?(t/inc*100).toFixed(1)+'%':'','goes in tax']);
+V.regime=()=>{for(const k of['oldT','newT'])$(k).parentNode.classList.toggle('best',$(k).classList.contains('win'));const p=profile(),o=tax(p,'old').total,w=tax(p,'new').total,t=Math.min(o,w),inc=p.salary+(p.other||0)+(p.ltcg||0)+(p.stcg||0);
+ donut(c,[['Tax, '+(w<=o?'new':'old')+' regime',t,ALT],['You keep',Math.max(inc-t,0),MAIN]],[inc?(t/inc*100).toFixed(1)+'%':'','goes in tax']);
  const caps=[['80C',p.c80,15e4,'c80'],['80D, self',p.d80,p.age>=60?5e4:25e3,'d80'],['NPS',p.nps,5e4,'nps'],['Home loan',p.home,2e5,'home']];
  s.body.replaceChildren(make('div',{className:'meters'},...caps.map(([l,v,cap,id])=>{const full=v>=cap,b=make('button',{type:'button',className:'mini',textContent:full?'Clear':'Use full limit'});b.setAttribute('aria-label',l+': '+(full?'clear':'use full limit'));b.addEventListener('click',()=>{set(id,full?0:cap);s.body.querySelectorAll('.mini')[caps.findIndex(x=>x[3]===id)]?.focus()});
   const i=make('i');i.style.width=Math.min(v/cap*100,100)+'%';return make('div',{className:'meter'},make('span',{textContent:l}),make('span',{textContent:inr(Math.min(v,cap))+' of '+inr(cap)}),b,make('span',{className:'trk'},i))})),
@@ -85,34 +84,34 @@ V.regime=()=>{const p=profile(),o=tax(p,'old').total,w=tax(p,'new').total,t=Math
 };}
 /* Save more tax */
 {const c=card('Which option costs least?');after($('saveF'),c);
-V.save=()=>{const t=Object.entries(tilesOf('saveF')).map(([k,v])=>[k,money(v)]),m=Math.min(...t.map(x=>x[1]));bars(c,t.map(([k,v])=>[k,v,v===m?TEAL:'var(--c-slate)']))};}
+V.save=()=>{const t=Object.entries(tilesOf('saveF')).map(([k,v])=>[k,money(v)]),m=Math.min(...t.map(x=>x[1]));bars(c,t.map(([k,v])=>[k,v,v===m?MAIN:'var(--c-slate)']))};}
 /* Capital gains and fund type */
 const typeState=t=>/^long/i.test(t)?'on':/^short/i.test(t)?'warn':'bad';
 const held=(a,b)=>{const x=new Date($(a).value),y=new Date($(b).value),m=(y.getFullYear()-x.getFullYear())*12+y.getMonth()-x.getMonth()-(y.getDate()<x.getDate()?1:0);return m};
 {const f=card('How it is taxed'),c=card('Your gain');after($('cgF'),c);after($('cgF'),f);
 V.cg=()=>{const t=tilesOf('cgF');f.el.hidden=!t.Type;if(!t.Type){c.el.hidden=true;return}const g=money(t.Gain),x=money(t['Tax incl. 4% cess']);
  steps(f,[['Bought',''],['Held '+held('cgB','cgS')+' months',''],[t.Type,typeState(t.Type)],['Tax '+inr(x),'end']]);
- donut(c,g>0?[['Tax',x,INDIGO],['You keep',g-x,TEAL]]:[],[(g>0?(x/g*100).toFixed(1):0)+'%','goes in tax'])};}
+ donut(c,g>0?[['Tax',x,ALT],['You keep',g-x,MAIN]]:[],[(g>0?(x/g*100).toFixed(1):0)+'%','goes in tax'])};}
 {const f=card('How it is taxed'),c=card('Your gain');after($('ftF'),c);after($('ftF'),f);
 V.ftype=()=>{const t=tilesOf('ftF');f.el.hidden=!t.Held;if(!t.Held){c.el.hidden=true;return}const g=n('ftR')-n('ftI'),x=money(t['Tax incl. 4% cess']),k=t['Type and rate'];
  steps(f,[['Bought',''],['Held '+t.Held,''],[k,typeState(k)],['Tax '+inr(x),'end']]);
- donut(c,g>0?[['Tax',x,INDIGO],['You keep',g-x,TEAL]]:[],[(g>0?(x/g*100).toFixed(1):0)+'%','goes in tax'])};}
+ donut(c,g>0?[['Tax',x,ALT],['You keep',g-x,MAIN]]:[],[(g>0?(x/g*100).toFixed(1):0)+'%','goes in tax'])};}
 /* Trader */
 {const c=card('Your income this year');after($('trF'),c);
-V.trader=()=>bars(c,[['Salary',n('trSal')],['Other income',n('trOth')],['F&O after expenses',n('trFP')-n('trFE')],['Intraday',n('trIP')],['Short-term gains',n('trST')],['Long-term gains',n('trLT')]].map(([k,v])=>[k,v,v<0?ROSE:TEAL]));}
+V.trader=()=>bars(c,[['Salary',n('trSal')],['Other income',n('trOth')],['F&O after expenses',n('trFP')-n('trFE')],['Intraday',n('trIP')],['Short-term gains',n('trST')],['Long-term gains',n('trLT')]].map(([k,v])=>[k,v,v<0?ROSE:MAIN]));}
 /* Trade charges */
 {const c=card('What you pay for');after($('chF'),c);
-V.charges=()=>{const r=[...$('chT').tBodies[0].rows].slice(0,-1).map(x=>[x.cells[0].textContent,money(x.cells[1].textContent.replace('Rs','')),TEAL,x.cells[1].textContent]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);bars(c,r)};}
+V.charges=()=>{const r=[...$('chT').tBodies[0].rows].slice(0,-1).map(x=>[x.cells[0].textContent,money(x.cells[1].textContent.replace('Rs','')),MAIN,x.cells[1].textContent]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);bars(c,r)};}
 /* Dividends */
 {const c=card('Dividends by payer');after($('dvF'),c);
-V.stocks=()=>bars(c,$('dvT').value.split('\n').map(l=>{const i=l.lastIndexOf(',');return[l.slice(0,i).trim(),money(l.slice(i+1)),TEAL]}).filter(r=>r[0]&&r[1]>0).slice(0,12));}
+V.stocks=()=>bars(c,$('dvT').value.split('\n').map(l=>{const i=l.lastIndexOf(',');return[l.slice(0,i).trim(),money(l.slice(i+1)),MAIN]}).filter(r=>r[0]&&r[1]>0).slice(0,12));}
 /* Harvesting */
 {const c=card('Tax on your gains, before and after');after($('hvF'),c);
-V.harvest=()=>{const t=tilesOf('hvF');bars(c,[['Now',money(t['Tax on gains now']),'var(--c-slate)'],['After harvesting',money(t['After harvesting']),TEAL]])};}
+V.harvest=()=>{const t=tilesOf('hvF');bars(c,[['Now',money(t['Tax on gains now']),'var(--c-slate)'],['After harvesting',money(t['After harvesting']),MAIN]])};}
 /* AIS check */
 {const c=card('AIS against your return');after($('aisV'),c);
 V.ais=()=>{const risk=($('aisV').querySelector('b')||{}).textContent;$('aisV').dataset.risk=risk;
- const rows=[...$('aisT').tBodies[0].rows].flatMap(r=>{const[a,b]=[...r.querySelectorAll('input')].map(i=>+i.value||0),l=r.cells[0].textContent;return Math.abs(a-b)>Math.max(.02*a,1000)?[[l+', AIS',a,INDIGO],[l+', return',b,TEAL]]:[]});
+ const rows=[...$('aisT').tBodies[0].rows].flatMap(r=>{const[a,b]=[...r.querySelectorAll('input')].map(i=>+i.value||0),l=r.cells[0].textContent;return Math.abs(a-b)>Math.max(.02*a,1000)?[[l+', AIS',a,ALT],[l+', return',b,MAIN]]:[]});
  c.title.textContent=rows.length?'Where AIS and your return differ':'AIS against your return';bars(c,rows)};}
 /* Notice */
 {const c=card('What to do, in order');after($('nOut'),c);

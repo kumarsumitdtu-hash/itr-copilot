@@ -75,7 +75,7 @@ const key=items=>{const k=make('div',{className:'key'});for(const[c,t]of items){
 const tableView=(head,id)=>{const t=make('table',{id}),d=make('details',{},make('summary',{textContent:'See these numbers as a table'}),make('div',{className:'scroll'},t));t.append(make('thead',{},make('tr',{},...head.map((h,i)=>make('th',{textContent:h,className:i?'n':''})))),make('tbody'));return{el:d,fill:rows=>t.tBodies[0].replaceChildren(...rows.map(r=>make('tr',{},...r.map((c,i)=>make('td',{textContent:c,className:i?'n':''})))))}};
 
 /* Regime chart */
-const OLD='var(--c-indigo)',NEW='var(--new)';
+const OLD='var(--alt)',NEW='var(--new)';
 const total=(p,salary,rg)=>tax({...p,salary},rg).total;
 const regimeBox=make('div',{className:'chart',id:'regimeChart'},make('h3',{textContent:'Your tax at every salary'}),make('div',{className:'small',textContent:'Drag across the chart to change your salary. Your other figures stay the same.'}));
 $('refund').after(regimeBox);
