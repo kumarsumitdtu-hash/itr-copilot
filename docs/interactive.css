@@ -192,3 +192,13 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 @media(max-width:480px){.ask form{flex-direction:column}.ask input{flex:none}}
 @media(prefers-reduced-motion:no-preference){.ask-out:not(:empty){animation:rise .2s ease-out}@keyframes rise{from{opacity:0;transform:translateY(4px)}}}
 .livebar span{display:block}
+/* ---- Languages (docs/i18n.js) ---- */
+.lang{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:10px 6px 4px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.lang button{border:0;background:none;min-height:36px;padding:4px 8px;font-size:14px;border-radius:8px;color:var(--mute)}
+.lang button:hover{background:var(--tint);color:var(--ink)}
+.lang button[aria-pressed=true]{background:var(--brand);color:var(--bg);font-weight:600}
+@media(max-width:860px){.lang{grid-template-columns:repeat(4,1fr);margin:0 max(5vw,16px) 8px}.lang button{min-height:40px;padding:4px 2px}}
+/* these scripts need taller lines, and spacing between letters breaks their joined shapes */
+html:not([lang=en]) body{line-height:1.65}
+html:not([lang=en]) h1,html:not([lang=en]) h2{line-height:1.3}
+html:not([lang=en]) h1,html:not([lang=en]) h2,html:not([lang=en]) .fig,html:not([lang=en]) .grp,html:not([lang=en]) .eyebrow{letter-spacing:0}

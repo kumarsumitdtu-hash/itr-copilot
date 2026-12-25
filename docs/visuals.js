@@ -2,13 +2,15 @@
    Like interactive.js it holds no tax rules. It draws what the calculators have already worked out. */
 (()=>{
 const {tax,profile,inr}=window.ITR;
+/* the English text of an element, whichever language is on screen */
+const en=e=>window.ITR_I18N?window.ITR_I18N.en(e):e.textContent;
 const $=id=>document.getElementById(id);
 const make=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
 const NS='http://www.w3.org/2000/svg';
 const svgEl=(tag,attrs,...kids)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);e.append(...kids);return e};
 const n=id=>+$(id).value||0;
 const money=t=>+String(t).replace(/[^\d.-]/g,'').replace(/^\.+/,'')||0;
-const tilesOf=id=>Object.fromEntries([...$(id).children].map(d=>[d.children[0].textContent,d.children[1].textContent]));
+const tilesOf=id=>Object.fromEntries([...$(id).children].map(d=>[en(d.children[0]),en(d.children[1])]));
 const set=(id,v)=>{$(id).value=v;$(id).dispatchEvent(new Event('input',{bubbles:true}))};
 const MAIN='var(--new)',ALT='var(--alt)',ROSE='var(--c-rose)';
 
@@ -24,7 +26,7 @@ function heroFor(id){
  const tab=$('tab-'+id),g=tab.dataset.group;if(hero.dataset.id===id)return;
  hero.dataset.id=id;hero.closest('.wrap').dataset.group=g;
  const art=svgEl('svg',{viewBox:'0 0 210 124',class:'art','aria-hidden':'true'});art.innerHTML=ART[g];
- hero.replaceChildren(make('div',{},make('span',{className:'eyebrow',textContent:g}),make('h2',{textContent:tab.textContent}),make('p',{textContent:intros[id]})),art);
+ hero.replaceChildren(make('div',{},make('span',{className:'eyebrow',textContent:g}),make('h2',{textContent:en(tab)}),make('p',{textContent:intros[id]})),art);
 }
 
 /* ---------- Tap-to-answer buttons in place of short dropdowns ---------- */
@@ -101,7 +103,7 @@ V.ftype=()=>{const t=tilesOf('ftF');f.el.hidden=!t.Held;if(!t.Held){c.el.hidden=
 V.trader=()=>bars(c,[['Salary',n('trSal')],['Other income',n('trOth')],['F&O after expenses',n('trFP')-n('trFE')],['Intraday',n('trIP')],['Short-term gains',n('trST')],['Long-term gains',n('trLT')]].map(([k,v])=>[k,v,v<0?ROSE:MAIN]));}
 /* Trade charges */
 {const c=card('What you pay for');after($('chF'),c);
-V.charges=()=>{const r=[...$('chT').tBodies[0].rows].slice(0,-1).map(x=>[x.cells[0].textContent,money(x.cells[1].textContent.replace('Rs','')),MAIN,x.cells[1].textContent]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);bars(c,r)};}
+V.charges=()=>{const r=[...$('chT').tBodies[0].rows].slice(0,-1).map(x=>[en(x.cells[0]),money(x.cells[1].textContent.replace('Rs','')),MAIN,x.cells[1].textContent]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);bars(c,r)};}
 /* Dividends */
 {const c=card('Dividends by payer');after($('dvF'),c);
 V.stocks=()=>bars(c,$('dvT').value.split('\n').map(l=>{const i=l.lastIndexOf(',');return[l.slice(0,i).trim(),money(l.slice(i+1)),MAIN]}).filter(r=>r[0]&&r[1]>0).slice(0,12));}
@@ -110,8 +112,7 @@ V.stocks=()=>bars(c,$('dvT').value.split('\n').map(l=>{const i=l.lastIndexOf(','
 V.harvest=()=>{const t=tilesOf('hvF');bars(c,[['Now',money(t['Tax on gains now']),'var(--c-slate)'],['After harvesting',money(t['After harvesting']),MAIN]])};}
 /* AIS check */
 {const c=card('AIS against your return');after($('aisV'),c);
-V.ais=()=>{const risk=($('aisV').querySelector('b')||{}).textContent;$('aisV').dataset.risk=risk;
- const rows=[...$('aisT').tBodies[0].rows].flatMap(r=>{const[a,b]=[...r.querySelectorAll('input')].map(i=>+i.value||0),l=r.cells[0].textContent;return Math.abs(a-b)>Math.max(.02*a,1000)?[[l+', AIS',a,ALT],[l+', return',b,MAIN]]:[]});
+V.ais=()=>{const rows=[...$('aisT').tBodies[0].rows].flatMap(r=>{const[a,b]=[...r.querySelectorAll('input')].map(i=>+i.value||0),l=en(r.cells[0]);return Math.abs(a-b)>Math.max(.02*a,1000)?[[l+', AIS',a,ALT],[l+', return',b,MAIN]]:[]});
  c.title.textContent=rows.length?'Where AIS and your return differ':'AIS against your return';bars(c,rows)};}
 /* Notice */
 {const c=card('What to do, in order');after($('nOut'),c);
